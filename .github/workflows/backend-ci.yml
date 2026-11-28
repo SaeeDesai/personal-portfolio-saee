@@ -58,7 +58,17 @@ jobs:
       - name: Run local frontend server security tests
         run: python -m pytest scripts/test_serve_frontend.py -q
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Validate frontend JavaScript
         run: |
           node --check analytics.js
           node --check script.js
+          node --check backend/dashboard/dashboard.js
+          node --check backend/dashboard/campaigns.js
+
+      - name: Run analytics collector tests
+        run: node --test scripts/test_analytics.cjs

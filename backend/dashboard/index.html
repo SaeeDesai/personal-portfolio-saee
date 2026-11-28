@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +8,7 @@
     <title>PortfolioPulse | Analytics</title>
     <link rel="stylesheet" href="/dashboard-assets/style.css">
 </head>
+
 <body>
 
     <aside class="sidebar">
@@ -22,6 +24,7 @@
 
         <nav>
             <a href="#overview" class="nav-link active">Overview</a>
+            <a href="#campaign-manager" class="nav-link">Campaign Manager</a>
             <a href="#traffic" class="nav-link">Traffic analytics</a>
             <a href="#engagement" class="nav-link">Engagement</a>
             <a href="#acquisition" class="nav-link">Acquisition</a>
@@ -29,7 +32,7 @@
 
         <div class="sidebar-footer">
             <span class="status-dot"></span>
-            Local development
+            <span id="environment-label">Private workspace</span>
         </div>
     </aside>
 
@@ -37,8 +40,8 @@
         <header class="topbar">
             <div>
                 <span class="eyebrow">PERSONAL PORTFOLIO</span>
-                <h1>Analytics Overview</h1>
-                <p class="subtitle">
+                <h1 id="workspace-title">Analytics Overview</h1>
+                <p class="subtitle" id="workspace-subtitle">
                     Understand how visitors engage with your work.
                 </p>
             </div>
@@ -61,132 +64,293 @@
             Waiting for analytics data
         </div>
 
-        <section id="overview" class="metrics-grid">
-            <article class="metric-card">
-                <span class="metric-label">Page views</span>
-                <strong id="page-views">—</strong>
-                <span class="metric-detail">Total recorded visits</span>
-            </article>
+        <div id="overview-workspace">
+            <section id="overview" class="metrics-grid">
+                <article class="metric-card">
+                    <span class="metric-label">Page views</span>
+                    <strong id="page-views">—</strong>
+                    <span class="metric-detail">Total recorded visits</span>
+                </article>
 
-            <article class="metric-card">
-                <span class="metric-label">Sessions</span>
-                <strong id="sessions">—</strong>
-                <span class="metric-detail">Approximate browsing sessions</span>
-            </article>
+                <article class="metric-card">
+                    <span class="metric-label">Sessions</span>
+                    <strong id="sessions">—</strong>
+                    <span class="metric-detail">Approximate browsing sessions</span>
+                </article>
 
-            <article class="metric-card">
-                <span class="metric-label">Resume clicks</span>
-                <strong id="resume-clicks">—</strong>
-                <span class="metric-detail">Resume link interactions</span>
-            </article>
+                <article class="metric-card">
+                    <span class="metric-label">Resume clicks</span>
+                    <strong id="resume-clicks">—</strong>
+                    <span class="metric-detail">Resume link interactions</span>
+                </article>
 
-            <article class="metric-card">
-                <span class="metric-label">Engagement rate</span>
-                <strong id="engagement-rate">—</strong>
-                <span class="metric-detail">Sessions with link clicks</span>
-            </article>
+                <article class="metric-card">
+                    <span class="metric-label">Engagement rate</span>
+                    <strong id="engagement-rate">—</strong>
+                    <span class="metric-detail">Sessions with link clicks</span>
+                </article>
 
-            <article class="metric-card">
-                <span class="metric-label">Average active time</span>
-                <strong id="avg-duration">—</strong>
-                <span class="metric-detail">Estimated time per session</span>
-            </article>
+                <article class="metric-card">
+                    <span class="metric-label">Average active time</span>
+                    <strong id="avg-duration">—</strong>
+                    <span class="metric-detail">Estimated time per session</span>
+                </article>
 
-            <article class="metric-card">
-                <span class="metric-label">Project clicks</span>
-                <strong id="project-clicks">—</strong>
-                <span class="metric-detail">Project link interactions</span>
-            </article>
-        </section>
+                <article class="metric-card">
+                    <span class="metric-label">Project clicks</span>
+                    <strong id="project-clicks">—</strong>
+                    <span class="metric-detail">Project link interactions</span>
+                </article>
+            </section>
 
-        <section id="traffic" class="dashboard-grid">
-            <article class="panel wide">
+            <section id="traffic" class="dashboard-grid">
+                <article class="panel wide">
+                    <div class="panel-header">
+                        <h2>Traffic over time</h2>
+                        <p>Daily page views and sessions · UTC</p>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="traffic-chart"></canvas>
+                    </div>
+                </article>
+
+                <article class="panel">
+                    <div class="panel-header">
+                        <h2>Device breakdown</h2>
+                        <p>Traffic by estimated device category</p>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="device-chart"></canvas>
+                    </div>
+                </article>
+            </section>
+
+            <h2 class="section-heading" id="engagement">Content engagement</h2>
+
+            <section class="dashboard-grid equal">
+                <article class="panel">
+                    <div class="panel-header">
+                        <h2>Project performance</h2>
+                        <p>Ranked by recorded clicks</p>
+                    </div>
+                    <div id="project-list" class="data-list"></div>
+                </article>
+
+                <article class="panel">
+                    <div class="panel-header">
+                        <h2>Scroll depth</h2>
+                        <p>Percentage of sessions reaching each milestone</p>
+                    </div>
+                    <div id="scroll-list" class="data-list"></div>
+                </article>
+
+                <article class="panel">
+                    <div class="panel-header">
+                        <h2>Publication engagement</h2>
+                        <p>Research and paper interactions</p>
+                    </div>
+                    <div id="publication-list" class="data-list"></div>
+                </article>
+
+                <article class="panel">
+                    <div class="panel-header">
+                        <h2>Link interactions</h2>
+                        <p>Engagement across your portfolio</p>
+                    </div>
+                    <div id="interaction-list" class="data-list"></div>
+                </article>
+            </section>
+
+            <h2 class="section-heading" id="acquisition">Traffic acquisition</h2>
+
+            <section class="dashboard-grid equal">
+                <article class="panel">
+                    <div class="panel-header">
+                        <h2>Referral sources</h2>
+                        <p>Where portfolio traffic originates</p>
+                    </div>
+                    <div id="referrer-list" class="data-list"></div>
+                </article>
+
+                <article class="panel">
+                    <div class="panel-header">
+                        <h2>Campaign performance</h2>
+                        <p>UTM-attributed traffic</p>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Source</th>
+                                    <th>Campaign</th>
+                                    <th>Views</th>
+                                    <th>Sessions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="campaign-table"></tbody>
+                        </table>
+                    </div>
+                </article>
+            </section>
+        </div>
+
+        <section id="campaign-manager" hidden>
+
+            <div class="campaign-hero">
+                <div>
+                    <span class="eyebrow">YOUR PROFESSIONAL JOURNEY</span>
+                    <h2>Make every link count.</h2>
+                    <p>
+                        Create dedicated portfolio links for your applications,
+                        recruiter outreach and professional network.
+                    </p>
+                </div>
+
+                <button id="new-campaign-btn" type="button" aria-expanded="false" aria-controls="campaign-create-panel">
+                    + New campaign
+                </button>
+            </div>
+
+            <article id="campaign-create-panel" class="panel" hidden>
                 <div class="panel-header">
-                    <h2>Traffic over time</h2>
-                    <p>Daily page views and sessions · UTC</p>
+                    <h2>Create a campaign</h2>
+                    <p>Give your portfolio link a purpose.</p>
                 </div>
-                <div class="chart-container">
-                    <canvas id="traffic-chart"></canvas>
-                </div>
+
+                <form id="campaign-form">
+                    <div class="campaign-form-grid">
+
+                        <div class="campaign-field">
+                            <label for="campaign-company">
+                                Company or organization
+                            </label>
+                            <input id="campaign-company" name="company" placeholder="e.g. Example AI" maxlength="150"
+                                required>
+                        </div>
+
+                        <div class="campaign-field">
+                            <label for="campaign-role">
+                                Role or purpose
+                            </label>
+                            <input id="campaign-role" name="role" placeholder="e.g. Machine Learning Engineer"
+                                maxlength="150" required>
+                        </div>
+
+                        <div class="campaign-field">
+                            <label for="campaign-channel">
+                                Sharing channel
+                            </label>
+                            <select id="campaign-channel" name="channel">
+                                <option value="job_application">
+                                    Job application
+                                </option>
+                                <option value="recruiter_outreach">
+                                    Recruiter outreach
+                                </option>
+                                <option value="referral">Referral</option>
+                                <option value="linkedin">LinkedIn</option>
+                                <option value="networking">Networking</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <p class="campaign-note">
+                        Your company and role labels remain private.
+                        Shared links contain only an opaque campaign identifier.
+                    </p>
+
+                    <div class="campaign-actions">
+                        <button type="submit" id="create-campaign-btn">
+                            Create campaign
+                        </button>
+
+                        <button type="button" id="cancel-campaign-btn" class="secondary-btn">
+                            Cancel
+                        </button>
+                    </div>
+
+                    <p id="campaign-form-status" class="campaign-feedback" role="status"></p>
+                </form>
             </article>
 
-            <article class="panel">
+            <article id="campaign-created-panel" class="panel campaign-created-panel" hidden>
+
                 <div class="panel-header">
-                    <h2>Device breakdown</h2>
-                    <p>Traffic by estimated device category</p>
+                    <h2>Your campaign link is ready.</h2>
+                    <p>Copy it into your application or outreach message.</p>
                 </div>
-                <div class="chart-container">
-                    <canvas id="device-chart"></canvas>
-                </div>
-            </article>
-        </section>
 
-        <h2 class="section-heading" id="engagement">Content engagement</h2>
+                <label for="created-campaign-link" class="campaign-note">
+                    Shareable portfolio link
+                </label>
 
-        <section class="dashboard-grid equal">
-            <article class="panel">
-                <div class="panel-header">
-                    <h2>Project performance</h2>
-                    <p>Ranked by recorded clicks</p>
+                <div class="campaign-link-row">
+                    <input id="created-campaign-link" readonly>
+                    <button id="copy-created-link" type="button">
+                        Copy link
+                    </button>
                 </div>
-                <div id="project-list" class="data-list"></div>
-            </article>
 
-            <article class="panel">
-                <div class="panel-header">
-                    <h2>Scroll depth</h2>
-                    <p>Percentage of sessions reaching each milestone</p>
-                </div>
-                <div id="scroll-list" class="data-list"></div>
+                <p id="created-link-status" class="campaign-feedback" role="status"></p>
+
+                <button id="dismiss-created-panel" type="button" class="secondary-btn">
+                    Done
+                </button>
             </article>
 
-            <article class="panel">
-                <div class="panel-header">
-                    <h2>Publication engagement</h2>
-                    <p>Research and paper interactions</p>
+            <div class="campaign-list-header">
+                <div>
+                    <h2>Your campaigns</h2>
+                    <p id="campaign-period-label" class="subtitle">
+                        Engagement within the selected date range.
+                    </p>
                 </div>
-                <div id="publication-list" class="data-list"></div>
-            </article>
 
-            <article class="panel">
-                <div class="panel-header">
-                    <h2>Link interactions</h2>
-                    <p>Engagement across your portfolio</p>
-                </div>
-                <div id="interaction-list" class="data-list"></div>
-            </article>
-        </section>
+                <div class="campaign-filters" role="group" aria-label="Campaign status filter">
 
-        <h2 class="section-heading" id="acquisition">Traffic acquisition</h2>
+                    <button type="button" data-campaign-state="active" aria-pressed="true">
+                        Active
+                    </button>
 
-        <section class="dashboard-grid equal">
-            <article class="panel">
-                <div class="panel-header">
-                    <h2>Referral sources</h2>
-                    <p>Where portfolio traffic originates</p>
-                </div>
-                <div id="referrer-list" class="data-list"></div>
-            </article>
+                    <button type="button" data-campaign-state="archived" aria-pressed="false">
+                        Archived
+                    </button>
 
-            <article class="panel">
-                <div class="panel-header">
-                    <h2>Campaign performance</h2>
-                    <p>UTM-attributed traffic</p>
+                    <button type="button" data-campaign-state="all" aria-pressed="false">
+                        All
+                    </button>
                 </div>
-                <div class="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Source</th>
-                                <th>Campaign</th>
-                                <th>Views</th>
-                                <th>Sessions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="campaign-table"></tbody>
-                    </table>
-                </div>
-            </article>
+            </div>
+
+            <p id="campaign-status" class="campaign-feedback" role="status" aria-live="polite"></p>
+
+            <div id="managed-campaign-list" class="managed-campaign-grid" aria-busy="false">
+            </div>
+
+            <div class="campaign-pagination">
+                <button id="campaign-prev" class="secondary-btn" type="button" disabled>
+                    Previous
+                </button>
+
+                <span id="campaign-page-label">Page 1</span>
+
+                <button id="campaign-next" class="secondary-btn" type="button" disabled>
+                    Next
+                </button>
+            </div>
+
+            <aside class="campaign-privacy-note">
+                <strong>Meaningful insights, not personal surveillance.</strong>
+                <p>
+                    Campaign activity reflects recorded use of a shared link.
+                    It does not identify individual recruiters or establish
+                    hiring interest. Resume conversion measures sessions
+                    with at least one recorded resume click.
+                </p>
+            </aside>
+
         </section>
 
         <footer>
@@ -196,5 +360,7 @@
 
     <script src="/dashboard-assets/vendor/chart.umd.min.js" defer></script>
     <script src="/dashboard-assets/dashboard.js" defer></script>
+    <script src="/dashboard-assets/campaigns.js" defer></script>
 </body>
+
 </html>

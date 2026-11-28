@@ -64,6 +64,24 @@ The analytics dashboard is restricted to authenticated administrator access.
 - CSV export
 - Administrator authentication and session management
 
+### Managed outreach campaigns
+
+- Dedicated portfolio links for job applications, recruiter outreach,
+  referrals and professional networking
+- Cryptographically generated opaque campaign identifiers
+- Private company, role and sharing-channel labels
+- Campaign-specific page views, sessions and link interactions
+- Distinct-session resume conversion metrics
+- One-click campaign link copying
+- Active and archived campaign filters
+- Paginated campaign listings
+- Campaign archiving that preserves recorded engagement
+- Responsive campaign management interface
+
+Campaign metadata is accessible only through the authenticated
+administrator workspace. Shared portfolio links do not contain
+company names or job titles.
+
 ### Visitor privacy
 
 - No analytics tracking cookies
@@ -120,7 +138,7 @@ Analytics requests run independently of the main portfolio functionality. If the
 | Dashboard visualizations | Chart.js |
 | Containerization | Docker |
 | Local database environment | Docker Compose |
-| Automated testing | pytest, FastAPI TestClient |
+| Automated testing | pytest, FastAPI TestClient, Node.js built-in test runner |
 | Continuous integration | GitHub Actions |
 | Frontend hosting | GitHub Pages |
 | Backend hosting | Render |
@@ -159,7 +177,36 @@ The session identifier is stored in the browser's session storage rather than us
 
 **Scroll depth:** The percentage of recorded sessions that reach the 25%, 50%, 75% and 100% scrolling milestones.
 
-**Campaign attribution:** Traffic categorized using approved UTM parameters. Unrecognized values are grouped under `other`.
+
+**UTM attribution:** Traffic categorized using approved UTM parameters.
+Unrecognized values are grouped under `other`.
+
+**Managed campaign attribution:** Events associated with an active
+campaign through an opaque identifier included in a shared portfolio
+URL. Attribution is resolved by the backend rather than trusting
+client-supplied campaign metadata.
+
+**Campaign sessions:** The number of distinct temporary session
+identifiers associated with a particular campaign during the selected
+time range. A browsing session may contribute to multiple campaigns
+if different campaign links are opened.
+
+**Resume conversion:** The percentage of attributed sessions containing
+at least one recorded resume click.
+
+Resume conversion is calculated as:
+
+`Distinct attributed sessions with resume clicks / Distinct attributed sessions × 100`
+
+Multiple resume clicks within one session increase the raw click count
+but do not increase the conversion numerator beyond one.
+
+When no attributed sessions exist, the dashboard displays an unavailable
+conversion value rather than presenting a measured zero-percent rate.
+
+Campaign attribution is scoped to the loaded portfolio document.
+Opening an ordinary portfolio URL does not inherit a previously visited
+campaign identifier.
 
 These metrics are intended to provide useful insights rather than perfectly measure every visitor or interaction.
 
@@ -167,11 +214,12 @@ These metrics are intended to provide useful insights rather than perfectly meas
 
 ## Database Design
 
-PostgreSQL is used to store analytics events, administrator sessions and login attempts.
+PostgreSQL is used to store analytics events, administrator sessions,
+login attempts and managed campaigns.
 
 I chose a relational database because the analytics events follow a consistent structure and the dashboard requires filtering, grouping, counting and aggregation across different time periods.
 
-The database currently consists of three main tables.
+The database currently consists of four main tables.
 
 ### `analytics_events`
 
@@ -186,6 +234,7 @@ Stores information associated with recorded portfolio events, including:
 - Scroll depth
 - Estimated active duration
 - Event timestamp
+- Optional managed campaign association
 
 ### `admin_sessions`
 
@@ -194,6 +243,33 @@ Stores hashed administrator session tokens and their expiration timestamps.
 ### `login_attempts`
 
 Stores timestamps of authentication attempts used by the login rate limiter.
+
+
+### `campaigns`
+
+Stores administrator-created outreach campaigns, including:
+
+- Internal UUID primary key
+- Unique opaque public campaign identifier
+- Private company or organization label
+- Private role or purpose label
+- Sharing channel
+- Creation timestamp
+- Optional archive timestamp
+
+Analytics events reference campaigns through a nullable foreign key.
+Existing events without managed campaign associations remain valid.
+
+A composite index on campaign association and event timestamp supports
+campaign-specific analytics queries.
+
+Archiving a campaign prevents future event attribution while preserving
+its existing event associations, subject to the analytics retention policy.
+
+The campaign migration was verified locally through an upgrade,
+downgrade and subsequent upgrade cycle, including preservation of
+a synthetic pre-existing analytics record.
+
 
 Database indexes support frequently used analytics queries, while Alembic manages database schema changes through versioned migrations.
 
@@ -222,7 +298,13 @@ Administrator sessions use:
 - Server-side session validation
 - Session revocation on logout
 
-All analytics read endpoints and CSV exports require authentication.
+
+All analytics read endpoints, CSV exports and managed campaign
+management endpoints require administrator authentication.
+
+Campaign creation and archiving additionally require validation of
+the request origin.
+
 
 ### API protection
 
@@ -253,7 +335,32 @@ I deliberately avoided collecting information that was unnecessary for my use ca
 
 PortfolioPulse does not explicitly collect visitor names, email addresses, exact locations, browser fingerprints or persistent visitor identifiers.
 
-Referral domains and campaign parameters are filtered on both the frontend and backend. Unknown values are categorized as `other`, preventing arbitrary referral and campaign values from being stored through normal collection.
+
+Referral domains and legacy UTM parameters are filtered on both the
+frontend and backend. Unrecognized UTM values are categorized as
+`other`.
+
+Managed campaigns use randomly generated identifiers with 256 bits
+of randomness, encoded as URL-safe tokens with a `pp_` prefix.
+
+The public collector validates the token format before transmission.
+The backend independently validates the format and resolves the token
+against active campaigns.
+
+Missing, malformed, unknown and archived campaign identifiers do not
+prevent otherwise valid analytics events from being recorded.
+Such events remain unattributed to managed campaigns.
+
+Campaign identifiers are not persisted in browser storage.
+The analytics event table stores an internal campaign association
+rather than the public token.
+
+Campaign identifiers are shareable attribution labels, not
+authentication credentials. Anyone with a campaign link may use
+or redistribute it.
+
+Private campaign metadata is rendered as text in the administrator
+dashboard rather than interpreted as HTML.
 
 Visitors can disable analytics through the Privacy & Analytics section of the portfolio. The collector also respects supported Do Not Track and Global Privacy Control signals.
 
@@ -270,6 +377,12 @@ Analytics records are subject to a 90-day retention policy.
 The application includes a cleanup routine that removes old analytics events, expired administrator sessions and outdated login attempts.
 
 Automatic cleanup is triggered by application traffic and is designed to run at most once per 24-hour interval within a running process. Therefore, deletion is not guaranteed to occur exactly at the 90-day boundary.
+
+The 90-day retention policy applies to recorded analytics events.
+Campaign definitions and archived campaign metadata are not currently
+automatically deleted by this policy. Consequently, historical
+campaign metrics may decrease as older events expire.
+
 
 ---
 
@@ -310,7 +423,7 @@ The initial version was developed and deployed using free-tier services, with no
 - Python 3.12
 - Git
 - Docker and Docker Compose
-- Node.js (optional, for JavaScript syntax checks)
+- Node.js 22 (for JavaScript syntax checks and collector tests)
 
 ### 1. Clone the repository
 
@@ -435,6 +548,17 @@ PortfolioPulse includes tests covering:
 - Event and login rate limiting
 - Security headers
 - Retention cleanup scheduling
+- Campaign token generation and validation
+- Authenticated campaign creation and listing
+- Campaign mutation origin validation
+- Active and archived campaign filtering
+- Campaign pagination
+- Campaign attribution and archive behavior
+- Distinct-session resume conversion
+- Backward compatibility with untagged analytics events
+- Local frontend server file-access restrictions
+- Browser collector privacy and attribution behavior
+
 
 ### Setting up the test database
 
@@ -486,14 +610,63 @@ connection or access to actual environment credentials.
 At the Phase 2 local security checkpoint, all 49 automated
 frontend server tests and 18 manual HTTP verification checks passed.
 
-JavaScript syntax checks can also be performed using:
+
+JavaScript syntax checks can be performed using:
 
 ```bash
 node --check analytics.js
 node --check script.js
+node --check backend/dashboard/dashboard.js
+node --check backend/dashboard/campaigns.js
 ```
 
+Run the automated analytics collector tests:
+
+```bash
+node --test scripts/test_analytics.cjs
+```
+
+The collector tests use Node.js's built-in test runner and virtual
+machine module to execute the actual analytics collector against
+simulated browser APIs, storage, event listeners, timers and network
+requests.
+
+No external JavaScript testing dependencies are required.
+The simulated network requests do not contact the production backend.
+
+These tests complement manual browser testing rather than replace
+full browser automation.
+
 At the completion of Phase 1, all **63 automated backend tests** passed locally and the GitHub Actions CI workflow completed successfully.
+
+### Phase 2.1 campaign management verification
+
+At the local Campaign Manager regression checkpoint on November 28,
+2026, all 203 automated tests passed.
+
+| Test suite | Passing tests |
+|---|---:|
+| Original backend regression suite | 63 |
+| Campaign schema validation | 28 |
+| Campaign API integration | 30 |
+| Local frontend server security | 49 |
+| JavaScript analytics collector | 33 |
+| Total | 203 |
+
+The combined Python test suite completed in 28.94 seconds.
+The JavaScript collector suite completed in approximately 87 milliseconds
+using Node.js 22.14.0.
+
+Additional manual browser verification covered campaign creation,
+link copying, archive behavior, responsive layout, workspace navigation,
+CSV export, end-to-end attribution, analytics opt-out, malformed and
+duplicate identifiers, legacy UTM compatibility and literal text
+rendering of HTML-like campaign labels.
+
+All campaign verification used local infrastructure and synthetic data.
+Production deployment of the campaign management functionality is
+pending at this checkpoint.
+
 
 Additional manual tests were performed against both the local and deployed applications, including analytics collection, dashboard authentication, campaign attribution, visitor opt-out and CSV export.
 
@@ -509,7 +682,10 @@ Each workflow run:
 2. Installs the Python dependencies.
 3. Applies Alembic database migrations.
 4. Runs the automated backend tests.
-5. Checks the frontend JavaScript syntax.
+5. Runs the local frontend server security regression tests.
+6. Configures Node.js 22.
+7. Checks the portfolio and dashboard JavaScript syntax.
+8. Runs the automated analytics collector tests.
 
 The CI environment uses disposable test credentials and does not require access to the production database.
 
@@ -529,6 +705,13 @@ Some of the most valuable parts of this project were the decisions I had to make
 | Use server-side administrator sessions | Allow session expiration and explicit revocation |
 | Validate data on both frontend and backend | Minimize transmitted data while independently validating incoming requests |
 | Avoid persistent visitor identifiers | Prioritize visitor privacy over precise visitor identification |
+| Use opaque campaign identifiers | Keep company and role labels out of shared portfolio URLs |
+| Scope attribution to the loaded document | Prevent previously visited campaigns from influencing ordinary portfolio visits |
+| Resolve campaign associations on the backend | Preserve server-side control over valid and active campaign attribution |
+| Archive rather than immediately delete campaigns | Preserve historical event associations within the analytics retention period |
+| Calculate conversion using distinct sessions | Prevent repeated resume clicks from inflating session conversion |
+| Separate dashboard JavaScript modules | Keep campaign management independent of general analytics rendering |
+| Use dependency-free collector tests | Enable repeatable privacy and attribution regression testing without additional frontend dependencies |
 | Separate test and production databases | Prevent development and testing from modifying real analytics data |
 | Restrict local frontend file serving | Prevent unintended HTTP access to non-public repository files, at the cost of maintaining an explicit public-file allowlist |
 | Retain manual production deployment | Maintain control over changes to the live application |
@@ -551,6 +734,21 @@ Some of its current limitations include:
 - Active viewing duration and scroll depth are approximate engagement measurements.
 - Resume and publication clicks do not confirm that the documents were downloaded or read.
 - Campaign attribution does not establish the identity of a visitor.
+- Campaign links can be forwarded or opened by people other than their
+  intended recipients.
+- Recorded campaign interactions do not establish recruitment intent
+  or predict hiring outcomes.
+- Campaign-specific session counts cannot necessarily be summed to
+  obtain the overall number of distinct sessions.
+- Campaign metrics reflect successfully recorded events rather than
+  every actual portfolio interaction.
+- Historical campaign metrics change as analytics events expire.
+- Managed campaign definitions do not currently have an automatic
+  deletion policy.
+- Collector tests simulate browser APIs and do not constitute complete
+  cross-browser automation.
+- Concurrent campaign archiving and ingestion have not undergone
+  dedicated stress testing.
 - Event rate limiting is currently maintained in application memory and is not shared across multiple backend instances.
 - Origin validation and rate limiting do not provide complete protection against automated or malicious traffic.
 - The global login rate limit can temporarily restrict legitimate administrator access.
@@ -566,9 +764,17 @@ These limitations are important when interpreting analytics results and consider
 
 Phase 1 focused on building a functional, privacy-conscious analytics platform and integrating it with my live portfolio.
 
+Phase 2 began with local development security hardening, followed by
+managed campaign links for applications, recruiter outreach and
+professional networking.
+
+The Campaign Manager has completed its local implementation and
+regression verification. Its production rollout is managed separately
+to preserve existing analytics data and maintain compatibility with
+the live portfolio.
+
 Some of the features I would like to explore next include:
 
-- Custom campaign links for job applications and networking
 - Optional visitor introductions
 - Session-level engagement summaries
 - Email notifications for selected interactions

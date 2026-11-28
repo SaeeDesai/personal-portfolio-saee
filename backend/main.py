@@ -166,6 +166,7 @@ PUBLIC_ASSETS = {
     "style.css",
     "login.js",
     "dashboard.js",
+    "campaigns.js",
     "vendor/chart.umd.min.js",
 }
 
