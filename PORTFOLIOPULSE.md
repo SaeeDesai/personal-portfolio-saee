@@ -130,7 +130,7 @@ Analytics requests run independently of the main portfolio functionality. If the
 |---|---|
 | Portfolio frontend | HTML, CSS, JavaScript |
 | Analytics backend | Python, FastAPI |
-| Database | PostgreSQL 17 |
+| Database | PostgreSQL 17 (local and CI), PostgreSQL 18.7 (production at the Phase 2.1 release) |
 | Database integration | SQLAlchemy |
 | Database migrations | Alembic |
 | Request validation | Pydantic |
@@ -270,6 +270,21 @@ The campaign migration was verified locally through an upgrade,
 downgrade and subsequent upgrade cycle, including preservation of
 a synthetic pre-existing analytics record.
 
+The production migration from revision `cd6783227cf3` to
+`e8b4c2d91a60` was subsequently completed using an additive,
+transactional schema change.
+
+Before the migration, a private PostgreSQL backup was created and
+successfully restored into an isolated PostgreSQL 18.7 container.
+
+The migration preserved all 46 pre-existing analytics events and
+their five distinct session identifiers. SHA-256 fingerprints
+confirmed that historical analytics records remained unchanged,
+excluding the newly introduced nullable campaign association.
+
+The existing backend was also verified against the upgraded schema
+before deploying the Campaign Manager backend.
+
 
 Database indexes support frequently used analytics queries, while Alembic manages database schema changes through versioned migrations.
 
@@ -326,6 +341,18 @@ These measures provide multiple layers of protection, although they are not inte
 The production application connects to PostgreSQL using a restricted database role rather than the database owner account.
 
 Database migrations are performed separately using the appropriate administrative credentials.
+
+The Campaign Manager release extends the restricted production
+database role with only the permissions required for campaign
+creation, retrieval, attribution and archival.
+
+The application role can select and insert campaign records,
+but its update permission is limited to the `archived_at` column.
+It cannot delete campaigns, truncate the campaign table or modify
+the database schema.
+
+These permissions were verified using the actual production
+application role in a transaction that was rolled back after testing.
 
 Environment variables containing passwords, database connection strings and other sensitive configuration are excluded from version control.
 
@@ -413,6 +440,77 @@ This allows me to make backend improvements without unnecessarily modifying or r
 | GitHub Actions | Runs automated tests |
 
 The initial version was developed and deployed using free-tier services, with no hosting expenditure at the time of release.
+
+### Phase 2.1 production release record
+
+Campaign Manager was deployed using a staged release process that
+separated database migration, backend deployment and publication
+of the public analytics collector.
+
+| Release component | Verified revision |
+|---|---|
+| Previous production database schema | `cd6783227cf3` |
+| Campaign Manager database schema | `e8b4c2d91a60` |
+| Previous backend rollback commit | `dc96678` |
+| Initial Campaign Manager backend release | `2b129f0` |
+| Dashboard cache invalidation hotfix | `4d12ccd` |
+| Public collector release commit | `7512614` |
+| Public frontend merge commit | `369f5d2` |
+| Public frontend pull request | #4 |
+| Versioned dashboard and collector assets | `2.1.1` |
+
+Only the verified analytics collector and its script reference
+were transferred to the public frontend release branch.
+
+The complete backend development branch was not merged into
+the public portfolio branch.
+
+Production verification included exact content comparisons
+between deployed assets and their corresponding Git revisions.
+
+The published collector's SHA-256 fingerprint was:
+
+`d41b33d17b5cb6b01ff935af16f54669f514c063a32be31bcc269658494fb674`
+
+### Recovery and rollback considerations
+
+The production database backup was independently restored and
+checked before applying the campaign migration.
+
+The migration is additive, and the previous backend was verified
+against the upgraded database schema before the new backend
+was deployed.
+
+If a frontend rollback becomes necessary, the selective frontend
+release can be reverted without reverting unrelated portfolio
+changes.
+
+Backend rollback must account for compatibility with clients
+that may still be running the newer cached collector.
+
+The additive database schema should not be downgraded automatically
+during an application rollback, because doing so could discard
+campaign definitions and historical associations.
+
+Database recovery requires an explicit assessment of data loss,
+incoming analytics traffic and available backup recovery points.
+
+Private database backups and connection credentials are excluded
+from the public repository.
+
+### Engineering incidents resolved during rollout
+
+| Incident | Resolution |
+|---|---|
+| J17: PostgreSQL backup tool incompatibility | Used PostgreSQL 18-compatible backup and restoration tools |
+| J18: Missing trusted certificate bundle in backup environment | Installed trusted certificates and verified TLS connections |
+| J19: Migration verification script misinterpreted successful transaction output | Independently verified committed schema, permissions and preserved data |
+| J20: Stale dashboard stylesheet in browser cache | Added versioned asset URLs and cache revalidation |
+| J21: dotenv discovery failure during stdin execution | Specified the local `.env` path explicitly |
+| J22: Local administrator login origin mismatch | Used the configured `localhost` origin without weakening authentication checks |
+
+The production rollout preserved existing analytics records and
+continued using the existing free-tier infrastructure.
 
 ---
 
@@ -527,6 +625,18 @@ The local application is now accessible at:
 
 The analytics collector automatically selects the local or production backend depending on where the portfolio is running.
 
+Use `http://localhost:8001` consistently when accessing the local
+administrator dashboard with the default configuration.
+
+Authentication requests must originate from the exact origin
+configured in `DASHBOARD_ORIGIN`. Although `localhost` and
+`127.0.0.1` refer to the local machine, browsers treat them as
+different origins.
+
+A mismatched origin is intentionally rejected with HTTP 403.
+This protection should not be disabled to resolve local login
+configuration issues.
+
 ---
 
 ## Testing
@@ -558,6 +668,11 @@ PortfolioPulse includes tests covering:
 - Backward compatibility with untagged analytics events
 - Local frontend server file-access restrictions
 - Browser collector privacy and attribution behavior
+- Dashboard asset delivery and cache-control policies
+- Public dashboard asset allowlist enforcement
+- Versioned stylesheet, JavaScript and favicon references
+- Favicon media type and SVG structure
+- Cache prevention for login and authenticated dashboard HTML
 
 
 ### Setting up the test database
@@ -584,7 +699,7 @@ from dotenv import load_dotenv
 from alembic import command
 from alembic.config import Config
 
-load_dotenv()
+load_dotenv(dotenv_path=".env")
 os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
 
 command.upgrade(Config("alembic.ini"), "head")
@@ -641,8 +756,12 @@ At the completion of Phase 1, all **63 automated backend tests** passed locally 
 
 ### Phase 2.1 campaign management verification
 
-At the local Campaign Manager regression checkpoint on November 28,
-2026, all 203 automated tests passed.
+The Campaign Manager implementation underwent local regression
+testing, controlled production deployment and manual end-to-end
+acceptance testing.
+
+The final local regression checkpoint included 217 passing
+automated tests.
 
 | Test suite | Passing tests |
 |---|---:|
@@ -651,24 +770,84 @@ At the local Campaign Manager regression checkpoint on November 28,
 | Campaign API integration | 30 |
 | Local frontend server security | 49 |
 | JavaScript analytics collector | 33 |
-| Total | 203 |
+| Dashboard asset regression tests | 14 |
+| Total | 217 |
 
-The combined Python test suite completed in 28.94 seconds.
-The JavaScript collector suite completed in approximately 87 milliseconds
-using Node.js 22.14.0.
+The combined Python regression suite contained 184 tests and
+completed in 29.18 seconds.
 
-Additional manual browser verification covered campaign creation,
-link copying, archive behavior, responsive layout, workspace navigation,
-CSV export, end-to-end attribution, analytics opt-out, malformed and
-duplicate identifiers, legacy UTM compatibility and literal text
-rendering of HTML-like campaign labels.
+The JavaScript collector suite contained 33 tests and completed
+in approximately 92 milliseconds using Node.js 22.14.0.
 
-All campaign verification used local infrastructure and synthetic data.
-Production deployment of the campaign management functionality is
-pending at this checkpoint.
+These timings reflect the local development environment and are
+not production performance benchmarks.
 
+Local browser verification covered campaign creation, link copying,
+archive behavior, responsive layout, workspace navigation, CSV
+export, campaign attribution, analytics opt-out, legacy UTM
+compatibility and literal text rendering of campaign labels.
 
-Additional manual tests were performed against both the local and deployed applications, including analytics collection, dashboard authentication, campaign attribution, visitor opt-out and CSV export.
+### Production campaign acceptance
+
+The production release passed all 41 planned manual functional
+acceptance checks.
+
+| Acceptance category | Passed |
+|---|---:|
+| Campaign creation and attribution | 10/10 |
+| Campaign isolation and untagged activity | 10/10 |
+| Privacy and token validation | 10/10 |
+| Campaign archival | 11/11 |
+| Total | 41/41 |
+
+Testing verified that:
+
+- Campaign links contain opaque identifiers rather than private
+  company or role labels.
+- Page views, resume clicks and project clicks are attributed
+  to the appropriate active campaign.
+- Navigating between campaign links within the same browser tab
+  does not cause attribution leakage.
+- Ordinary portfolio visits do not inherit campaign attribution.
+- Opted-out visitors do not generate analytics requests.
+- Malformed, unknown and duplicate campaign parameters do not
+  disrupt ordinary portfolio functionality.
+- Archived campaign links remain usable without receiving new
+  campaign-attributed events.
+- Historical campaign engagement remains available after archival,
+  subject to event retention.
+
+Production acceptance used two explicitly labeled synthetic
+campaigns. Both were archived after testing.
+
+Synthetic test events remain part of historical general analytics
+until removed by the existing retention policy.
+
+### Dashboard asset regression coverage
+
+During production rollout, a browser reused an outdated dashboard
+stylesheet, causing Campaign Manager to appear without its intended
+feature styling.
+
+The issue was resolved by versioning dashboard stylesheet and
+JavaScript URLs and requiring cache revalidation for public
+dashboard assets.
+
+Login and authenticated dashboard HTML retain their no-store
+cache policy.
+
+The cache fix was verified against deployed asset contents,
+HTTP response headers and normal browser refresh behavior.
+
+Fourteen permanent automated tests now protect asset delivery,
+cache policies, HTML asset references, favicon validity and
+allowlist enforcement.
+
+These tests verify the server-side asset contract but do not
+constitute comprehensive browser cache automation.
+
+The PortfolioPulse SVG favicon and existing dashboard functionality
+also passed all seven final local visual acceptance checks.
 
 ---
 
@@ -747,6 +926,13 @@ Some of its current limitations include:
   deletion policy.
 - Collector tests simulate browser APIs and do not constitute complete
   cross-browser automation.
+- Dashboard asset tests verify HTTP delivery and cache policies but
+  do not reproduce every browser caching scenario.
+- Dashboard and collector asset versions are maintained explicitly
+  and must be updated when their corresponding assets change.
+- SVG favicon rendering depends on browser support.
+- Synthetic production test activity contributes to general
+  historical analytics until the corresponding events expire.
 - Concurrent campaign archiving and ingestion have not undergone
   dedicated stress testing.
 - Event rate limiting is currently maintained in application memory and is not shared across multiple backend instances.
@@ -768,15 +954,24 @@ Phase 2 began with local development security hardening, followed by
 managed campaign links for applications, recruiter outreach and
 professional networking.
 
-The Campaign Manager has completed its local implementation and
-regression verification. Its production rollout is managed separately
-to preserve existing analytics data and maintain compatibility with
-the live portfolio.
+The Campaign Manager has completed its implementation, production
+deployment and all 41 planned production functional acceptance checks.
+
+The feature is operational and can be used to create dedicated
+portfolio links for professional outreach.
+
+The final Phase 2.1 closeout includes permanent dashboard asset
+regression tests, consistent browser branding and release
+documentation.
+
+The next planned development milestone is session-level engagement
+summaries, followed by evaluation of additional privacy-conscious
+analytics features.
 
 Some of the features I would like to explore next include:
 
-- Optional visitor introductions
 - Session-level engagement summaries
+- Optional visitor introductions
 - Email notifications for selected interactions
 - Weekly analytics reports
 - Improved monitoring and abuse protection

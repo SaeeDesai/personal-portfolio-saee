@@ -167,6 +167,7 @@ PUBLIC_ASSETS = {
     "login.js",
     "dashboard.js",
     "campaigns.js",
+    "favicon.svg",
     "vendor/chart.umd.min.js",
 }
 
