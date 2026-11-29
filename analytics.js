@@ -1,7 +1,7 @@
 (() => {
     "use strict";
 
-    // Local development only. Production tracking is disabled.
+    // Restrict analytics to approved development and production environments.
     const isLocal = ["localhost", "127.0.0.1"].includes(
         window.location.hostname
     );
@@ -90,7 +90,27 @@
         }
     }
 
+
     const params = new URLSearchParams(window.location.search);
+
+    function getManagedCampaignToken() {
+        const tokens = params.getAll("c");
+
+        if (tokens.length !== 1) return null;
+
+        const token = tokens[0];
+
+        if (
+            token.length !== 46 ||
+            !/^pp_[A-Za-z0-9_-]{43}$/.test(token)
+        ) {
+            return null;
+        }
+
+        return token;
+    }
+
+    const managedCampaignToken = getManagedCampaignToken();
 
     const allowedCampaignValues = {
         utm_source: new Set([
@@ -135,13 +155,18 @@
                 credentials: "omit",
                 referrerPolicy: "no-referrer",
                 keepalive: true,
+
                 body: JSON.stringify({
                     session_id: sessionId,
                     event_type: eventType,
                     page_path: PAGE_PATH,
                     device_type: getDeviceType(),
                     ...fields,
+                    ...(managedCampaignToken
+                        ? { campaign_token: managedCampaignToken }
+                        : {}),
                 }),
+
             });
         } catch {
             // Analytics failures must never disrupt the portfolio.
