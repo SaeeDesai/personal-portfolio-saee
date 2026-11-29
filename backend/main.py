@@ -176,7 +176,10 @@ def dashboard_assets(asset_path: str):
     if asset_path not in PUBLIC_ASSETS:
         raise HTTPException(status_code=404)
 
-    return FileResponse(DASHBOARD_DIR / asset_path)
+    return FileResponse(
+        DASHBOARD_DIR / asset_path,
+        headers={"Cache-Control": "no-cache"},
+    )
 
 
 @app.get("/login", include_in_schema=False)
