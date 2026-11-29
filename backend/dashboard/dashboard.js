@@ -130,6 +130,13 @@ function renderCampaigns(campaigns) {
 }
 
 async function loadDashboard() {
+    if (
+        window.location.hash === "#campaign-manager" ||
+        window.location.hash === "#session-activity"
+    ) {
+        return;
+    }
+
     const days = dateRange.value;
 
     refreshButton.disabled = true;
@@ -352,6 +359,23 @@ function renderDevices(devices) {
 
 refreshButton.addEventListener("click", loadDashboard);
 dateRange.addEventListener("change", loadDashboard);
+
+window.addEventListener("hashchange", event => {
+    const previous = new URL(event.oldURL).hash;
+    const current = window.location.hash;
+
+    const privateWorkspaces = [
+        "#campaign-manager",
+        "#session-activity",
+    ];
+
+    if (
+        privateWorkspaces.includes(previous) &&
+        !privateWorkspaces.includes(current)
+    ) {
+        loadDashboard();
+    }
+});
 
 
 loadDashboard();

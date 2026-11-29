@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>PortfolioPulse | Analytics</title>
     <link rel="icon" type="image/svg+xml" href="/dashboard-assets/favicon.svg?v=2.1.1">
-    <link rel="stylesheet" href="/dashboard-assets/style.css?v=2.1.1">
+    <link rel="stylesheet" href="/dashboard-assets/style.css?v=2.2.0">
 </head>
 
 <body>
@@ -26,6 +26,7 @@
         <nav>
             <a href="#overview" class="nav-link active">Overview</a>
             <a href="#campaign-manager" class="nav-link">Campaign Manager</a>
+            <a href="#session-activity" class="nav-link">Session Activity</a>
             <a href="#traffic" class="nav-link">Traffic analytics</a>
             <a href="#engagement" class="nav-link">Engagement</a>
             <a href="#acquisition" class="nav-link">Acquisition</a>
@@ -353,6 +354,93 @@
             </aside>
 
         </section>
+        <section id="session-activity" hidden>
+
+            <div class="session-hero">
+                <div>
+                    <span class="eyebrow">BEYOND THE NUMBERS</span>
+                    <h2>Every interaction tells a story.</h2>
+                    <p>
+                        Explore recorded portfolio activity across temporary
+                        browsing sessions and understand how your work
+                        is being explored.
+                    </p>
+                </div>
+
+                <div class="session-hero-symbol" aria-hidden="true">
+                    <svg viewBox="0 0 80 80" fill="none">
+                        <path d="M15 20V60" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                        <circle cx="15" cy="20" r="5" fill="currentColor" />
+                        <circle cx="15" cy="40" r="5" fill="currentColor" />
+                        <circle cx="15" cy="60" r="5" fill="currentColor" />
+                        <path d="M29 20H62M29 40H52M29 60H66" stroke="currentColor" stroke-width="5"
+                            stroke-linecap="round" />
+                    </svg>
+                </div>
+            </div>
+
+            <div class="session-list-header">
+                <div>
+                    <h2>Recorded sessions</h2>
+                    <p class="subtitle" id="session-period-label">
+                        Activity within the selected date range.
+                    </p>
+                </div>
+
+                <div class="session-filter">
+                    <label for="session-attribution-filter">
+                        Attribution
+                    </label>
+
+                    <select id="session-attribution-filter">
+                        <option value="all">
+                            All sessions
+                        </option>
+                        <option value="single_campaign">
+                            Single campaign
+                        </option>
+                        <option value="mixed">
+                            Mixed attribution
+                        </option>
+                        <option value="unattributed">
+                            Unattributed
+                        </option>
+                    </select>
+                </div>
+            </div>
+
+            <p id="session-status" class="session-feedback" role="status" aria-live="polite"></p>
+
+            <div id="session-list" class="session-list" aria-busy="false"></div>
+
+            <div class="session-pagination">
+                <button id="session-prev" class="secondary-btn" type="button" disabled>
+                    Previous
+                </button>
+
+                <span id="session-page-label">Page 1</span>
+
+                <button id="session-next" class="secondary-btn" type="button" disabled>
+                    Next
+                </button>
+            </div>
+
+            <aside class="campaign-privacy-note">
+                <strong>
+                    Recorded activity, not personal surveillance.
+                </strong>
+                <p>
+                    Sessions represent temporary browser identifiers,
+                    not confirmed individuals. Activity is ordered
+                    by server-recorded timestamps, which may differ
+                    from the actual interaction order. Active time is
+                    an estimate, and recorded interactions do not
+                    establish visitor identity, hiring interest or
+                    real-time presence.
+                </p>
+            </aside>
+
+        </section>
 
         <footer>
             PortfolioPulse · Privacy-conscious portfolio analytics
@@ -360,8 +448,9 @@
     </main>
 
     <script src="/dashboard-assets/vendor/chart.umd.min.js" defer></script>
-    <script src="/dashboard-assets/dashboard.js?v=2.1.1" defer></script>
-    <script src="/dashboard-assets/campaigns.js?v=2.1.1" defer></script>
+    <script src="/dashboard-assets/dashboard.js?v=2.2.0" defer></script>
+    <script src="/dashboard-assets/campaigns.js?v=2.2.0" defer></script>
+    <script src="/dashboard-assets/sessions.js?v=2.2.0" defer></script>
 </body>
 
 </html>

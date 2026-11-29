@@ -964,3 +964,487 @@ select:disabled {
 .toolbar [hidden] {
     display: none !important;
 }
+
+/* =========================================================
+   Phase 2.2 — Session Activity
+   ========================================================= */
+
+#session-activity[hidden],
+#session-activity [hidden] {
+    display: none !important;
+}
+
+.session-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 28px 32px;
+    margin-bottom: 30px;
+    border: 1px solid rgba(155, 135, 245, 0.23);
+    border-radius: 18px;
+    background:
+        radial-gradient(
+            ellipse at top right,
+            rgba(155, 135, 245, 0.17),
+            transparent 65%
+        ),
+        var(--surface);
+}
+
+.session-hero h2 {
+    margin: 10px 0 8px;
+    font-size: clamp(23px, 3vw, 32px);
+    letter-spacing: -0.8px;
+}
+
+.session-hero p {
+    max-width: 600px;
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.7;
+}
+
+.session-hero-symbol {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 92px;
+    height: 92px;
+    border-radius: 24px;
+    background: rgba(155, 135, 245, 0.09);
+    color: var(--accent);
+}
+
+.session-hero-symbol svg {
+    width: 64px;
+    height: 64px;
+}
+
+.session-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.session-list-header h2 {
+    margin: 0 0 4px;
+    font-size: 19px;
+}
+
+.session-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.session-filter label {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.session-filter select {
+    min-width: 180px;
+    max-width: 100%;
+}
+
+.session-feedback {
+    min-height: 20px;
+    margin: 10px 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.session-feedback[data-kind="error"] {
+    color: #fca5a5;
+}
+
+.session-list {
+    display: grid;
+    gap: 16px;
+}
+
+.session-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    transition: border-color 160ms ease;
+}
+
+.session-card:hover,
+.session-card.is-expanded {
+    border-color: rgba(155, 135, 245, 0.5);
+}
+
+.session-card-summary {
+    padding: 22px;
+}
+
+.session-card-header {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.session-avatar {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 13px;
+    background: rgba(155, 135, 245, 0.12);
+    color: var(--accent);
+}
+
+.session-avatar svg {
+    width: 23px;
+    height: 23px;
+}
+
+.session-heading {
+    min-width: 0;
+    flex: 1;
+}
+
+.session-heading h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.session-heading p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.session-attribution {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--sidebar);
+    overflow-wrap: anywhere;
+}
+
+.session-attribution.single-campaign {
+    color: #c4b5fd;
+    border-color: rgba(155, 135, 245, 0.28);
+    background: rgba(155, 135, 245, 0.09);
+}
+
+.session-attribution.mixed {
+    color: #fcd34d;
+    border-color: rgba(252, 211, 77, 0.22);
+    background: rgba(252, 211, 77, 0.07);
+}
+
+.session-attribution-description {
+    margin: 15px 0;
+    font-size: 12px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.session-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    padding: 16px;
+    margin: 18px 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg);
+}
+
+.session-metric {
+    min-width: 0;
+}
+
+.session-metric strong {
+    display: block;
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.5px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.session-metric span {
+    display: block;
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.session-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.session-card-footer p {
+    color: var(--muted);
+    font-size: 11px;
+    margin: 0;
+}
+
+.session-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: rgba(155, 135, 245, 0.1);
+    border: 1px solid rgba(155, 135, 245, 0.25);
+    color: #c4b5fd;
+}
+
+.session-expand-btn:hover {
+    background: rgba(155, 135, 245, 0.18);
+}
+
+.session-detail {
+    border-top: 1px solid var(--border);
+    padding: 22px;
+    background: rgba(11, 14, 20, 0.35);
+}
+
+.session-detail h4 {
+    margin: 0 0 10px;
+    font-size: 15px;
+}
+
+.session-detail-campaigns {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.session-campaign-label {
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: 1px solid rgba(155, 135, 245, 0.18);
+    background: rgba(155, 135, 245, 0.06);
+    overflow-wrap: anywhere;
+}
+
+.session-campaign-label strong {
+    display: block;
+    font-size: 13px;
+    color: #c4b5fd;
+}
+
+.session-campaign-label span {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+}
+
+.session-duration-note {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 15px;
+    margin-bottom: 22px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.session-duration-note strong {
+    color: var(--accent);
+}
+
+.session-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.session-event {
+    position: relative;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 12px;
+    padding-bottom: 22px;
+}
+
+.session-event:not(:last-child)::before {
+    position: absolute;
+    content: "";
+    top: 36px;
+    bottom: 0;
+    left: 17px;
+    width: 2px;
+    background: var(--border);
+}
+
+.session-event:last-child {
+    padding-bottom: 4px;
+}
+
+.session-event-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(155, 135, 245, 0.2);
+    border-radius: 11px;
+    background: #211b35;
+    color: var(--accent);
+}
+
+.session-event-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.session-event-content {
+    min-width: 0;
+    padding-top: 2px;
+    overflow-wrap: anywhere;
+}
+
+.session-event-content strong {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.session-event-content p {
+    margin: 3px 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.session-event-content .session-event-campaign {
+    font-size: 11px;
+    color: #c4b5fd;
+}
+
+.session-event time {
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    padding-top: 5px;
+}
+
+.session-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    margin: 22px 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.session-detail-pagination {
+    margin-bottom: 0;
+}
+
+.session-empty {
+    padding: 38px 24px;
+    text-align: center;
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+}
+
+.session-empty h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+}
+
+.session-empty p {
+    color: var(--muted);
+    margin: 0;
+    font-size: 13px;
+}
+
+@media (max-width: 700px) {
+    .session-hero {
+        padding: 22px;
+    }
+
+    .session-hero-symbol {
+        display: none;
+    }
+
+    .session-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .session-card-summary,
+    .session-detail {
+        padding: 16px;
+    }
+
+    .session-filter {
+        width: 100%;
+    }
+
+    .session-filter select {
+        width: 100%;
+    }
+
+    .session-event {
+        grid-template-columns: 36px minmax(0, 1fr);
+        row-gap: 5px;
+    }
+
+    .session-event time {
+        grid-column: 2;
+        white-space: normal;
+        padding-top: 0;
+    }
+
+    .session-card-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .session-card {
+        transition: none;
+    }
+}
+
+#dashboard-status[hidden] {
+    display: none !important;
+}
+
+/* Maintain workspace spacing when Overview status is hidden. */
+
+#session-activity,
+#campaign-manager {
+    margin-top: 24px;
+}
+
+@media (max-width: 700px) {
+    #session-activity,
+    #campaign-manager {
+        margin-top: 20px;
+    }
+}

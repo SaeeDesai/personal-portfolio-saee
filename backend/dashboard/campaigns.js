@@ -18,6 +18,7 @@
 
     const manager = document.getElementById("campaign-manager");
     const overview = document.getElementById("overview-workspace");
+    const sessionWorkspace = document.getElementById("session-activity");
     const workspaceTitle = document.getElementById("workspace-title");
     const workspaceSubtitle = document.getElementById("workspace-subtitle");
     const exportButton = document.getElementById("export-btn");
@@ -651,21 +652,28 @@
     function updateWorkspace() {
         const hash = window.location.hash;
         const showCampaigns = hash === "#campaign-manager";
+        const showSessions = hash === "#session-activity";
 
         manager.hidden = !showCampaigns;
-        overview.hidden = showCampaigns;
-
+        sessionWorkspace.hidden = !showSessions;
+        overview.hidden = showCampaigns || showSessions;
 
         workspaceTitle.textContent = showCampaigns
             ? "Campaign Manager"
-            : "Analytics Overview";
+            : showSessions
+                ? "Session Activity"
+                : "Analytics Overview";
 
         workspaceSubtitle.textContent = showCampaigns
             ? "Manage your outreach links and understand campaign engagement."
-            : "Understand how visitors engage with your work.";
+            : showSessions
+                ? "Explore recorded interactions across temporary browsing sessions."
+                : "Understand how visitors engage with your work.";
 
-        exportButton.hidden = showCampaigns;
+        exportButton.hidden = showCampaigns || showSessions;
 
+        document.getElementById("dashboard-status").hidden =
+            showCampaigns || showSessions;
 
         const activeHash = hash || "#overview";
 
@@ -687,6 +695,11 @@
             loadCampaigns();
         } else {
             requestVersion++;
+
+            if (showSessions) {
+                window.scrollTo(0, 0);
+                return;
+            }
 
             const sectionId = {
                 "#overview": "overview",

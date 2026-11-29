@@ -82,6 +82,26 @@ Campaign metadata is accessible only through the authenticated
 administrator workspace. Shared portfolio links do not contain
 company names or job titles.
 
+### Session Activity
+
+- Paginated summaries of recorded browsing sessions
+- Expandable chronological interaction timelines
+- Estimated active viewing duration
+- Page-view, resume-click and project-click counts
+- Recorded referral sources and device categories
+- Single-campaign, mixed and unattributed activity filters
+- Event-level campaign attribution, including archived campaigns
+- Consolidated active-duration reports
+- Consistent date windows across summaries and timelines
+- Responsive lavender-themed administrator interface
+
+Session Activity uses existing analytics records rather than
+introducing additional visitor tracking.
+
+Session identifiers represent temporary browser identifiers,
+not verified individuals. Recorded activity does not establish
+recruiter identity, hiring interest or real-time presence.
+
 ### Visitor privacy
 
 - No analytics tracking cookies
@@ -292,6 +312,56 @@ This was also my first experience using Alembic to manage the evolution of an ap
 
 ---
 
+### Session Activity query design
+
+Phase 2.2 derives session summaries and timelines from the
+existing analytics event and campaign tables.
+
+No new tables, columns, migrations or public collector changes
+are required for this feature.
+
+The authenticated read-only endpoints are:
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /analytics/sessions` | Paginated session summaries |
+| `GET /analytics/sessions/{session_id}` | Paginated recorded activity timeline |
+
+Both endpoints accept a date range and an optional timezone-aware
+`as_of` timestamp. The frontend reuses the reference timestamp
+when filtering, paginating and expanding session details.
+
+The selected window is inclusive of its start and end timestamps.
+Refreshing or changing the date range establishes a new window.
+
+PostgreSQL performs session-level aggregation, including event
+counts, distinct campaign associations and estimated active time.
+
+Sessions are ordered by the most recent recorded event, with
+session UUID as a deterministic tie-breaker. Individual events
+are ordered by server-recorded timestamp and database event ID.
+
+The existing session identifier and timestamp indexes support
+these queries.
+
+Periodic active-duration events contribute to summary metrics
+but are excluded from the chronological interaction list.
+The number of consolidated reports remains available.
+
+Managed campaign associations are classified within the
+selected date window:
+
+- Single campaign: exactly one associated campaign and no
+  unattributed events.
+- Mixed: multiple associated campaigns, or a combination of
+  attributed and unattributed activity.
+- Unattributed: no managed campaign associations.
+
+Historical associations to archived campaigns remain visible
+while the corresponding analytics records are retained.
+
+---
+
 ## Security and Privacy
 
 Security was particularly important to me because my portfolio is publicly accessible, while the analytics data is intended to remain private.
@@ -396,6 +466,25 @@ The opt-out preference is checked before outgoing analytics requests, including 
 Opting out stops future collection but does not automatically delete previously recorded events.
 
 The analytics collector does not explicitly store visitor IP addresses, although hosting providers may process standard network information as part of delivering their services.
+
+### Session Activity access and privacy
+
+Session Activity reuses the existing administrator authentication,
+private analytics response headers and database read permissions.
+
+Session API responses use `Cache-Control: no-store`.
+
+The browser uses session UUIDs internally to retrieve details,
+but does not display them as visitor identifiers.
+
+Campaign metadata and recorded event labels are rendered as text
+rather than inserted as executable HTML.
+
+The feature does not collect names, email addresses, additional
+device information, persistent analytics identifiers or IP-based
+visitor profiles.
+
+No additional tracking requests are introduced.
 
 ### Data retention
 
@@ -851,6 +940,81 @@ also passed all seven final local visual acceptance checks.
 
 ---
 
+### Phase 2.2 Session Activity verification
+
+The local Session Activity regression checkpoint passed all
+255 automated tests.
+
+| Test suite | Passing tests |
+|---|---:|
+| Original backend regression suite | 63 |
+| Campaign schema validation | 28 |
+| Campaign API integration | 30 |
+| Local frontend server security | 49 |
+| JavaScript analytics collector | 33 |
+| Dashboard asset regression tests | 15 |
+| Session Activity API integration | 37 |
+| Total | 255 |
+
+The combined Python suite contained 222 passing tests.
+
+At the frontend integration checkpoint, the Python suite
+completed in 30.40 seconds and the JavaScript collector suite
+completed in approximately 91 milliseconds.
+
+These are local test execution times, not production
+performance benchmarks.
+
+Session Activity API tests exercise the PostgreSQL test database
+using isolated transactions that are rolled back after testing.
+
+Coverage includes:
+
+- Administrator authentication and invalid credentials
+- Private no-store response headers
+- Session aggregation and duration consolidation
+- Single-campaign, mixed and unattributed classification
+- Consistent summary and timeline date windows
+- Deterministic event ordering
+- Session and timeline pagination
+- Archived campaign associations
+- Response field restrictions
+- Invalid parameters and missing sessions
+- Duration-only sessions and empty lists
+
+Local browser acceptance covered workspace navigation, responsive
+layout, attribution filters, expandable timelines, date changes,
+refresh behavior, existing dashboard functionality and rapid
+filter changes.
+
+Additional frontend edge cases were verified using temporary,
+synthetic API responses in the local browser.
+
+These checks covered session pagination, timeline pagination,
+literal rendering of HTML-like campaign metadata, empty session
+lists and duration-only timelines.
+
+The temporary browser test harness was removed after testing
+and did not insert records into PostgreSQL.
+
+These simulated responses test frontend behavior independently
+of the database-backed API integration tests.
+
+The final local interface also received text-label improvements,
+readable date headings and responsive workspace spacing.
+
+### Phase 2.2 engineering incidents
+
+| Incident | Resolution |
+|---|---|
+| J23: Existing Campaign Manager routes returned HTTP 404 after a router registration was accidentally replaced | Restored the Campaign Manager registration alongside the new Session Activity router; all regression tests passed |
+| J24: Toolbar and hero spacing collapsed when the Overview status element was hidden | Added explicit responsive workspace margins |
+
+Both incidents occurred during local development and were
+resolved before the production release.
+
+---
+
 ## Continuous Integration
 
 GitHub Actions automatically runs the backend CI workflow whenever changes are pushed to the analytics development branch.
@@ -900,6 +1064,36 @@ Not every decision was about adding more functionality. In several cases, keepin
 
 ---
 
+### Session Activity engineering decisions
+
+Session summaries are calculated in PostgreSQL rather than
+retrieving all raw events into the application for aggregation.
+
+The frontend retrieves timelines on demand, avoiding the
+initial cost of downloading every session's complete history.
+
+Session lists and timelines have bounded page sizes and offsets.
+This implementation uses offset pagination rather than a
+cursor-based pagination protocol.
+
+A shared reference timestamp prevents date-window drift between
+summary, filter and timeline requests. It does not provide
+a transaction-level snapshot across separate API requests.
+
+Pending frontend requests are cancelled when the relevant
+workspace or selection changes. Response-version checks also
+prevent outdated requests from replacing current results.
+
+The private workspace reuses the existing navigation controller,
+authentication system, database access model and hosting
+infrastructure.
+
+The changed dashboard assets use version `2.2.0`.
+Unchanged favicon and login JavaScript assets retain their
+previous versions.
+
+---
+
 ## Current Limitations
 
 PortfolioPulse was built for the scale and requirements of a personal portfolio.
@@ -946,6 +1140,29 @@ These limitations are important when interpreting analytics results and consider
 
 ---
 
+### Session Activity limitations
+
+- Recorded server timestamps may differ from the precise
+  chronological order of visitor actions.
+- Temporary session identifiers do not identify unique people.
+- A session may contain multiple page loads and periods of
+  inactivity.
+- Estimated active time is derived from reported duration
+  increments, not continuous observation.
+- Concurrent ingestion, delayed transactions and retention
+  cleanup can change results between paginated requests.
+- Pagination is bounded, and extremely large activity histories
+  may not be completely browsable through the current interface.
+- Expanded session campaign metadata is capped at 100 associated
+  campaign definitions.
+- Session aggregation performance has not been benchmarked
+  against large production-scale datasets.
+- Manual browser and simulated-response tests do not constitute
+  comprehensive frontend automation or an independent security
+  audit.
+
+---
+
 ## What's Next?
 
 Phase 1 focused on building a functional, privacy-conscious analytics platform and integrating it with my live portfolio.
@@ -964,13 +1181,22 @@ The final Phase 2.1 closeout includes permanent dashboard asset
 regression tests, consistent browser branding and release
 documentation.
 
-The next planned development milestone is session-level engagement
-summaries, followed by evaluation of additional privacy-conscious
-analytics features.
+Phase 2.2 introduces session-level engagement summaries and
+expandable recorded activity timelines.
+
+Its local implementation, regression testing and browser
+acceptance have been completed.
+
+The Session Activity release is designed as a read-only backend
+and private dashboard extension, requiring no database migration
+or public portfolio collector deployment.
+
+The next planned development milestone is evaluating optional
+visitor introductions while preserving visitor privacy and
+minimizing unnecessary interaction friction.
 
 Some of the features I would like to explore next include:
 
-- Session-level engagement summaries
 - Optional visitor introductions
 - Email notifications for selected interactions
 - Weekly analytics reports

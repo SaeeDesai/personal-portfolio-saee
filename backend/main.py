@@ -8,6 +8,7 @@ from sqlalchemy import select
 from backend.schemas import AnalyticsEventCreate
 from backend.analytics import router as analytics_router
 from backend.campaigns import router as campaigns_router
+from backend.sessions import router as sessions_router
 from backend.auth_routes import router as auth_router
 from pathlib import Path
 from fastapi.responses import FileResponse
@@ -97,6 +98,7 @@ app.add_middleware(
 app.include_router(analytics_router)
 app.include_router(auth_router)
 app.include_router(campaigns_router)
+app.include_router(sessions_router)
 
 @app.get("/health")
 def health_check():
@@ -167,6 +169,7 @@ PUBLIC_ASSETS = {
     "login.js",
     "dashboard.js",
     "campaigns.js",
+    "sessions.js",
     "favicon.svg",
     "vendor/chart.umd.min.js",
 }

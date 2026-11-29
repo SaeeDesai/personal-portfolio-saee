@@ -10,7 +10,12 @@ from backend.database import get_db
 
 client = TestClient(main.app)
 
-ASSET_VERSION = "2.1.1"
+ASSET_VERSION = "2.2.0"
+
+UNCHANGED_ASSET_VERSIONS = {
+    "login.js": "2.1.1",
+    "favicon.svg": "2.1.1",
+}
 ASSET_PREFIX = "/dashboard-assets/"
 
 
@@ -43,7 +48,11 @@ class AssetReferenceParser(HTMLParser):
 
 
 def versioned_asset(asset):
-    return f"{ASSET_PREFIX}{asset}?v={ASSET_VERSION}"
+    version = UNCHANGED_ASSET_VERSIONS.get(
+        asset, ASSET_VERSION
+    )
+
+    return f"{ASSET_PREFIX}{asset}?v={version}"
 
 
 @pytest.mark.parametrize(
@@ -52,6 +61,7 @@ def versioned_asset(asset):
         "style.css",
         "dashboard.js",
         "campaigns.js",
+        "sessions.js",
         "login.js",
         "favicon.svg",
         "vendor/chart.umd.min.js",
@@ -150,6 +160,7 @@ def test_dashboard_page_uses_versioned_assets(monkeypatch):
         "/dashboard-assets/vendor/chart.umd.min.js",
         versioned_asset("dashboard.js"),
         versioned_asset("campaigns.js"),
+        versioned_asset("sessions.js"),
     ]
 
     assert parser.icons == [
