@@ -138,3 +138,27 @@ if (analyticsPreference) {
         analyticsPreference.disabled = true;
     }
 }
+
+// Accessible privacy dialog, independent of analytics collection.
+(() => {
+    const dialog = document.getElementById("privacy-dialog");
+    const opener = document.getElementById("privacy-open");
+
+    if (!dialog || !opener) return;
+
+    opener.addEventListener("click", () => {
+        if (dialog.open) return;
+
+        dialog.showModal();
+    });
+
+    document.getElementById("privacy-close")
+        .addEventListener("click", () => dialog.close());
+
+    document.getElementById("privacy-done")
+        .addEventListener("click", () => dialog.close());
+
+    dialog.addEventListener("close", () => {
+        opener.focus({ preventScroll: true });
+    });
+})();
