@@ -17,7 +17,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
         rel="stylesheet" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=2.3.0" />
 </head>
 
 <body>
@@ -392,16 +392,258 @@
                             class="bx bxl-github"></i> GitHub</a>
                 </div>
             </div>
+
+            <details class="professional-introduction"
+                     id="professional-introduction" hidden>
+                <summary>
+                    <i class="bx bx-briefcase" aria-hidden="true"></i>
+                    <span>
+                        <strong>Here for professional opportunities?</strong>
+                        <small>You're welcome to leave a brief introduction.</small>
+                    </span>
+                </summary>
+
+                <div class="introduction-content">
+                    <p class="introduction-note">
+                        Completely optional. Share only professional
+                        organization information, not personal details.
+                        For a conversation, please use the contact links above.
+                    </p>
+
+                    <form id="introduction-form" autocomplete="off">
+                        <label for="intro-organization">
+                            Company or organization
+                        </label>
+                        <input id="intro-organization"
+                               type="text"
+                               maxlength="120"
+                               minlength="2"
+                               placeholder="e.g. Example AI"
+                               required>
+
+                        <label for="intro-role">
+                            Professional role (optional)
+                        </label>
+                        <select id="intro-role">
+                            <option value="">Select a role</option>
+                            <option value="recruiter">Recruiter / Talent Acquisition</option>
+                            <option value="hiring_manager">Hiring Manager</option>
+                            <option value="engineer">Engineer</option>
+                            <option value="researcher">Researcher</option>
+                            <option value="student">Student</option>
+                            <option value="other_professional">Other professional</option>
+                            <option value="prefer_not_to_say">Prefer not to say</option>
+                        </select>
+
+                        <label for="intro-domain">
+                            Organization domain (optional)
+                        </label>
+                        <input id="intro-domain"
+                               type="text"
+                               maxlength="253"
+                               inputmode="url"
+                               autocapitalize="none"
+                               spellcheck="false"
+                               placeholder="e.g. example.com">
+
+                        <div class="introduction-privacy">
+                            <strong>
+                                <i class="bx bx-shield-quarter"
+                                   aria-hidden="true"></i>
+                                Your privacy matters
+                            </strong>
+                            <p>
+                                Introductions are self-reported and privately
+                                accessible to the portfolio owner. No email
+                                address or personal name is requested.
+                                Records expire after 30 days.
+                            </p>
+                        </div>
+
+                        <label class="introduction-consent">
+                            <input type="checkbox"
+                                   id="intro-storage-consent"
+                                   required>
+                            <span>
+                                I agree to the storage of my professional
+                                introduction.
+                            </span>
+                        </label>
+
+                        <label class="introduction-consent"
+                               id="intro-association-label">
+                            <input type="checkbox"
+                                   id="intro-association-consent">
+                            <span>
+                                I also agree to associate this introduction
+                                with up to 500 of the most recent eligible
+                                events already recorded under my current
+                                browsing session identifier, including
+                                recorded campaign associations.
+                                Future activity is not included.
+                                This does not verify my identity.
+                            </span>
+                        </label>
+
+                        <p id="intro-association-note"
+                           class="introduction-note"
+                           aria-live="polite"></p>
+
+                        <button type="submit"
+                                class="btn btn-primary"
+                                id="intro-submit">
+                            Leave introduction
+                        </button>
+                    </form>
+
+                    <p id="intro-status"
+                       class="introduction-status"
+                       role="status"
+                       aria-live="polite"></p>
+
+                    <div id="intro-receipt"
+                         class="introduction-receipt" hidden>
+                        <strong>Thank you for introducing yourself!</strong>
+                        <p id="intro-receipt-description"></p>
+                        <p>
+                            Already submitted an introduction?
+                            There is no need to submit another unless
+                            you wish to provide updated information.
+                            Each submission is stored independently
+                            and has its own deletion code.
+                        </p>
+                        <p>
+                            Save this private deletion code somewhere secure.
+                            You can use it to remove your introduction.
+                            It will not be shown again after you leave
+                            or refresh this page. You may copy the code
+                            or save a private deletion receipt.
+                            Anyone possessing the code can delete
+                            this introduction.
+                        </p>
+
+                        <label for="intro-receipt-code">
+                            Private deletion code
+                        </label>
+                        <input id="intro-receipt-code"
+                               type="text"
+                               readonly
+                               autocomplete="off"
+                               spellcheck="false">
+
+                        <div class="introduction-actions">
+                            <button type="button"
+                                    class="btn btn-secondary"
+                                    id="intro-copy-code">
+                                Copy code
+                            </button>
+                            <button type="button"
+                                    class="btn btn-secondary"
+                                    id="intro-save-receipt">
+                                <i class="bx bx-download"
+                                   aria-hidden="true"></i>
+                                Save deletion receipt
+                            </button>
+                            <button type="button"
+                                    class="btn btn-secondary"
+                                    id="intro-done">
+                                Done
+                            </button>
+                        </div>
+                    </div>
+
+                    <details class="introduction-deletion"
+                             id="intro-deletion">
+                        <summary>Delete a previous introduction</summary>
+
+                        <form id="intro-deletion-form"
+                              autocomplete="off">
+                            <p class="introduction-note">
+                                Enter the private deletion code you received
+                                when submitting your introduction.
+                                No account is required.
+                            </p>
+
+                            <label for="intro-deletion-code">
+                                Deletion code
+                            </label>
+                            <input id="intro-deletion-code"
+                                   type="password"
+                                   minlength="47"
+                                   maxlength="47"
+                                   autocomplete="off"
+                                   spellcheck="false"
+                                   required>
+
+                            <button type="submit"
+                                    class="btn btn-secondary"
+                                    id="intro-delete-submit">
+                                Delete introduction
+                            </button>
+                        </form>
+
+                        <p id="intro-deletion-status"
+                           class="introduction-status"
+                           role="status"
+                           aria-live="polite"></p>
+                    </details>
+
+                    <p class="introduction-note">
+                        Browsing this portfolio never requires an introduction.
+                        See Privacy &amp; Analytics in the footer for further details.
+                    </p>
+                </div>
+            </details>
         </section>
     </main>
 
     <footer class="footer">
         <p>© <span id="year"></span> Saee Desai. Built with HTML, CSS & JavaScript.</p>
         <a href="#home"><i class="bx bx-up-arrow-alt"></i> Back to top</a>
-        <details class="analytics-privacy">
-    <summary>Privacy & Analytics</summary>
+        <button type="button"
+        id="privacy-open"
+        class="privacy-open"
+        aria-haspopup="dialog"
+        aria-controls="privacy-dialog">
+    <i class="bx bx-shield-quarter"
+       aria-hidden="true"></i>
+    Privacy &amp; Analytics
+</button>
+    </footer>
 
-    <p>
+
+    <dialog id="privacy-dialog"
+            class="privacy-dialog"
+            aria-labelledby="privacy-dialog-title">
+
+        <div class="privacy-dialog-layout">
+
+            <header class="privacy-dialog-header">
+                <div class="privacy-dialog-heading">
+                    <i class="bx bx-shield-quarter"
+                       aria-hidden="true"></i>
+
+                    <div>
+                        <h2 id="privacy-dialog-title">
+                            Privacy &amp; Analytics
+                        </h2>
+                        <p>Your information. Your choice.</p>
+                    </div>
+                </div>
+
+                <button type="button"
+                        id="privacy-close"
+                        class="privacy-close"
+                        aria-label="Close privacy settings">
+                    <i class="bx bx-x"
+                       aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <div class="privacy-dialog-body">
+                <h3>Portfolio analytics</h3>
+
+<p>
         This portfolio collects limited analytics to understand
         traffic and engagement, including referral sources,
         device categories, campaign attribution, link clicks,
@@ -409,17 +651,76 @@
         Temporary session identifiers group activity.
         No analytics cookies or browser fingerprinting are used.
         Records are subject to a 90-day retention policy.
-        Hosting providers may process standard network information.
-    </p>
+        Hosting providers may process standard network information.</p>
 
-    <button type="button" id="analytics-preference">
+                <h3>Voluntary professional introductions</h3>
+
+<p>
+        Professional introductions are entirely optional and are stored
+        only with explicit consent. They contain an organization name
+        and, optionally, a predefined professional role and organization
+        domain. Please do not submit personal information.</p>
+
+                <h3>Activity association</h3>
+
+<p>
+        A separate optional consent permits association with up to 500
+        recent eligible analytics events already recorded under the
+        current browsing session identifier. Future activity is not
+        included. Analytics opt-out and supported browser privacy
+        preferences prevent this association. Introductions are
+        self-reported and do not establish verified identity or
+        session ownership.</p>
+
+                <h3>Retention and backups</h3>
+
+<p>
+        Introductions are excluded from ordinary analytics exports.
+        They expire after 30 days and are then unavailable through the
+        dashboard. Physical deletion occurs during periodic maintenance
+        and may be delayed when the service is inactive. Historical
+        database backups may retain information beyond this period.</p>
+
+                <h3>Deleting your introduction</h3>
+
+<p>
+        You can delete an introduction using its private deletion code
+        in the professional introduction section. If you lose the code,
+        automatic code recovery is not available. You may contact the
+        portfolio owner for assistance. Deleting an introduction removes
+        its stored information and activity associations, not the
+        independently collected analytics records.</p>
+
+            </div>
+
+            <div class="privacy-dialog-footer">
+                <div class="privacy-preference-panel">
+                    <div>
+                        <strong>Analytics preference</strong>
+                        <p>
+                            Manage optional portfolio analytics.
+                            Browser privacy signals are also respected.
+                        </p>
+                    </div>
+
+<button type="button" id="analytics-preference">
         Manage analytics preference
     </button>
-</details>
-    </footer>
 
-    <script src="script.js"></script>
+                </div>
+
+                <button type="button"
+                        id="privacy-done"
+                        class="btn btn-primary">
+                    Done
+                </button>
+            </div>
+        </div>
+    </dialog>
+
+    <script src="script.js?v=2.3.0"></script>
     <script src="analytics.js?v=2.1.1" defer></script>
+    <script src="introductions.js?v=2.3.1" defer></script>
 </body>
 
 </html>
