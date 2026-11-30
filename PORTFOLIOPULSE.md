@@ -1318,7 +1318,10 @@ on November 30, 2026:
 
 - Python regression: 313 of 313 tests passed.
 - Collector JavaScript regression: 33 of 33 tests passed.
-- Combined automated regression: 346 of 346 tests passed.
+- Initial combined automated regression: 346 of 346 tests passed.
+- Additional introduction JavaScript behavior tests: 10 of 10 passed.
+- Updated combined automated test coverage: 356 passing tests,
+  consisting of 313 Python and 43 JavaScript tests.
 - Final UX acceptance: 12 of 12 checks passed.
 - Both local database revisions: `f3a82c19d604`.
 - Remaining local professional introductions: zero.
@@ -1334,6 +1337,46 @@ oversized deletion request regression tests.
 Production deployment and production acceptance remain
 pending.
 
+### Professional Introductions lifecycle hardening
+
+Remote source review identified a potential asynchronous
+page-lifecycle edge case in the public introduction form.
+
+An outstanding response could theoretically repopulate
+a cleared receipt after a pagehide event or during
+back-forward cache restoration.
+
+A lifecycle generation counter now invalidates stale
+submission, deletion and clipboard feedback operations.
+
+Sensitive form state is cleared on pagehide and restored
+back-forward cache pages.
+
+Ten permanent Node.js behavioral tests verify:
+
+- Normal submission and receipt delivery.
+- Standalone submission without session association.
+- Analytics opt-out enforcement.
+- Delayed submission responses.
+- Delayed response bodies.
+- Delayed submission failures.
+- Cached page restoration.
+- Independence of newer submission locks.
+- Independence of newer deletion inputs.
+- Stale clipboard feedback suppression.
+
+The tests execute the actual introduction JavaScript
+using simulated browser APIs and controllable promises.
+
+They do not constitute exhaustive real-browser cache
+testing. Lifecycle invalidation does not undo committed
+server-side operations or erase intentionally downloaded
+or copied credentials.
+
+The public introduction script uses asset version 2.3.1.
+The existing collector and backend dashboard behavior
+remain unchanged.
+
 ### Phase 2.3 engineering incidents
 
 | Incident | Cause | Resolution |
@@ -1345,6 +1388,12 @@ pending.
 
 All four incidents were encountered locally before production
 deployment. No production impact was observed.
+
+The subsequent release source review also identified a
+potential receipt lifecycle issue. It was corrected and
+verified with permanent simulated-browser regression
+tests before production deployment. No actual credential
+leak was observed.
 
 ## Continuous Integration
 
@@ -1360,6 +1409,7 @@ Each workflow run:
 6. Configures Node.js 22.
 7. Checks the portfolio and dashboard JavaScript syntax.
 8. Runs the automated analytics collector tests.
+9. Runs the automated professional introduction behavior tests.
 
 The CI environment uses disposable test credentials and does not require access to the production database.
 

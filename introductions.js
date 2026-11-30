@@ -45,6 +45,7 @@
     let submitting = false;
     let deleting = false;
     let receiptExpiry = null;
+    let lifecycleGeneration = 0;
 
     function feedback(node, message, kind = "") {
         node.textContent = message;
@@ -258,6 +259,8 @@
             ...(sessionId ? { session_id: sessionId } : {})
         };
 
+        const generation = lifecycleGeneration;
+
         submitting = true;
         synchronizeConsent();
 
@@ -267,6 +270,8 @@
             const response = await post(
                 "/introductions", payload
             );
+
+            if (generation !== lifecycleGeneration) return;
 
             if (response.status !== 201) {
                 feedback(
@@ -278,6 +283,8 @@
             }
 
             const result = await response.json();
+
+            if (generation !== lifecycleGeneration) return;
 
             if (!codePattern.test(result.deletion_code)) {
                 throw new Error("Invalid receipt");
@@ -301,6 +308,8 @@
             feedback(status, "Introduction saved.", "success");
 
         } catch {
+            if (generation !== lifecycleGeneration) return;
+
             feedback(
                 status,
                 "The submission could not be confirmed. " +
@@ -309,18 +318,26 @@
             );
 
         } finally {
-            submitting = false;
-            synchronizeConsent();
+            if (generation === lifecycleGeneration) {
+                submitting = false;
+                synchronizeConsent();
+            }
         }
     });
 
     byId("intro-copy-code").addEventListener(
         "click",
         async () => {
+            const generation = lifecycleGeneration;
+
+            if (!codePattern.test(receiptCode.value)) return;
+
             try {
                 await navigator.clipboard.writeText(
                     receiptCode.value
                 );
+
+                if (generation !== lifecycleGeneration) return;
 
                 feedback(
                     status,
@@ -329,6 +346,8 @@
                 );
 
             } catch {
+                if (generation !== lifecycleGeneration) return;
+
                 receiptCode.focus();
                 receiptCode.select();
 
@@ -469,6 +488,8 @@
                 return;
             }
 
+            const generation = lifecycleGeneration;
+
             deleting = true;
             deleteButton.disabled = true;
 
@@ -482,6 +503,8 @@
                     "/introductions/delete",
                     { deletion_code: code }
                 );
+
+                if (generation !== lifecycleGeneration) return;
 
                 if (response.status !== 204) {
                     feedback(
@@ -507,6 +530,8 @@
                 );
 
             } catch {
+                if (generation !== lifecycleGeneration) return;
+
                 feedback(
                     deletionStatus,
                     "Unable to confirm deletion. Please try again.",
@@ -514,19 +539,42 @@
                 );
 
             } finally {
-                deleting = false;
-                deleteButton.disabled = false;
+                if (generation === lifecycleGeneration) {
+                    deleting = false;
+                    deleteButton.disabled = false;
+                }
             }
         }
     );
 
-    // Credentials remain in the page only, never in browser storage.
-    window.addEventListener("pagehide", () => {
+    // Invalidate asynchronous UI operations and clear sensitive
+    // form state before navigation or back-forward caching.
+    function resetPageState() {
+        lifecycleGeneration += 1;
+
+        submitting = false;
+        deleting = false;
+        deleteButton.disabled = false;
+
         clearReceipt();
         deletionForm.reset();
         form.reset();
+
+        receiptCode.value = "";
+        deletionCode.value = "";
+
         feedback(status, "");
         feedback(deletionStatus, "");
+
+        synchronizeConsent();
+    }
+
+    window.addEventListener("pagehide", resetPageState);
+
+    window.addEventListener("pageshow", event => {
+        if (event.persisted) {
+            resetPageState();
+        }
     });
 
     form.reset();
