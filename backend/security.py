@@ -62,6 +62,8 @@ class RequestSizeLimitMiddleware:
                 "/events",
                 "/auth/login",
                 "/analytics/managed-campaigns",
+                "/introductions",
+                "/introductions/delete",
             }
             or scope["method"] != "POST"
         ):
@@ -138,3 +140,47 @@ def enforce_session_rate_limit(session_id: UUID):
             )
 
         attempts.append(now)
+
+INTRODUCTION_WINDOW_SECONDS = 60
+MAX_INTRODUCTION_SUBMISSIONS = 10
+MAX_INTRODUCTION_DELETIONS = 30
+
+introduction_attempts = deque()
+introduction_deletion_attempts = deque()
+introduction_lock = Lock()
+
+
+def _enforce_introduction_limit(attempts, maximum):
+    now = monotonic()
+
+    with introduction_lock:
+        while (
+            attempts
+            and now - attempts[0] >= INTRODUCTION_WINDOW_SECONDS
+        ):
+            attempts.popleft()
+
+        if len(attempts) >= maximum:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many requests. Please try again later.",
+                headers={
+                    "Retry-After": str(INTRODUCTION_WINDOW_SECONDS)
+                },
+            )
+
+        attempts.append(now)
+
+
+def enforce_introduction_rate_limit():
+    _enforce_introduction_limit(
+        introduction_attempts,
+        MAX_INTRODUCTION_SUBMISSIONS,
+    )
+
+
+def enforce_introduction_deletion_rate_limit():
+    _enforce_introduction_limit(
+        introduction_deletion_attempts,
+        MAX_INTRODUCTION_DELETIONS,
+    )

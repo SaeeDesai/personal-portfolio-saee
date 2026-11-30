@@ -10,11 +10,12 @@ from backend.database import get_db
 
 client = TestClient(main.app)
 
-ASSET_VERSION = "2.2.0"
+ASSET_VERSION = "2.3.0"
 
 UNCHANGED_ASSET_VERSIONS = {
     "login.js": "2.1.1",
     "favicon.svg": "2.1.1",
+    "sessions.js": "2.2.0",
 }
 ASSET_PREFIX = "/dashboard-assets/"
 
@@ -62,6 +63,7 @@ def versioned_asset(asset):
         "dashboard.js",
         "campaigns.js",
         "sessions.js",
+        "introductions.js",
         "login.js",
         "favicon.svg",
         "vendor/chart.umd.min.js",
@@ -161,6 +163,7 @@ def test_dashboard_page_uses_versioned_assets(monkeypatch):
         versioned_asset("dashboard.js"),
         versioned_asset("campaigns.js"),
         versioned_asset("sessions.js"),
+        versioned_asset("introductions.js"),
     ]
 
     assert parser.icons == [

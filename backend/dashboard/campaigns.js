@@ -19,6 +19,8 @@
     const manager = document.getElementById("campaign-manager");
     const overview = document.getElementById("overview-workspace");
     const sessionWorkspace = document.getElementById("session-activity");
+    const introductionsWorkspace = document.getElementById("introductions");
+    const introductionDateRange = document.getElementById("date-range");
     const workspaceTitle = document.getElementById("workspace-title");
     const workspaceSubtitle = document.getElementById("workspace-subtitle");
     const exportButton = document.getElementById("export-btn");
@@ -653,27 +655,37 @@
         const hash = window.location.hash;
         const showCampaigns = hash === "#campaign-manager";
         const showSessions = hash === "#session-activity";
+        const showIntroductions = hash === "#introductions";
 
         manager.hidden = !showCampaigns;
         sessionWorkspace.hidden = !showSessions;
-        overview.hidden = showCampaigns || showSessions;
+        introductionsWorkspace.hidden = !showIntroductions;
+        introductionDateRange.hidden = showIntroductions;
+
+        overview.hidden =
+            showCampaigns || showSessions || showIntroductions;
 
         workspaceTitle.textContent = showCampaigns
             ? "Campaign Manager"
             : showSessions
                 ? "Session Activity"
-                : "Analytics Overview";
+                : showIntroductions
+                    ? "Professional Introductions"
+                    : "Analytics Overview";
 
         workspaceSubtitle.textContent = showCampaigns
             ? "Manage your outreach links and understand campaign engagement."
             : showSessions
                 ? "Explore recorded interactions across temporary browsing sessions."
-                : "Understand how visitors engage with your work.";
+                : showIntroductions
+                    ? "Manage voluntary, consent-based professional introductions."
+                    : "Understand how visitors engage with your work.";
 
-        exportButton.hidden = showCampaigns || showSessions;
+        exportButton.hidden =
+            showCampaigns || showSessions || showIntroductions;
 
         document.getElementById("dashboard-status").hidden =
-            showCampaigns || showSessions;
+            showCampaigns || showSessions || showIntroductions;
 
         const activeHash = hash || "#overview";
 
@@ -696,7 +708,7 @@
         } else {
             requestVersion++;
 
-            if (showSessions) {
+            if (showSessions || showIntroductions) {
                 window.scrollTo(0, 0);
                 return;
             }

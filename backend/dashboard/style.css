@@ -1448,3 +1448,306 @@ select:disabled {
         margin-top: 20px;
     }
 }
+
+/* Phase 2.3: Professional Introductions */
+
+#introductions[hidden],
+#introductions [hidden],
+#date-range[hidden] {
+    display: none !important;
+}
+
+#introductions {
+    margin-top: 24px;
+}
+
+.intro-dashboard-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 28px;
+    border: 1px solid rgba(155, 135, 245, .28);
+    border-radius: 18px;
+    background: radial-gradient(
+        ellipse at right,
+        rgba(155, 135, 245, .17),
+        transparent 72%
+    ), var(--surface);
+}
+
+.intro-dashboard-hero h2 {
+    font-size: clamp(1.3rem, 2.5vw, 1.85rem);
+    color: var(--text);
+    margin: 10px 0;
+}
+
+.intro-dashboard-hero p,
+.intro-dashboard-privacy p,
+.intro-dashboard-heading p {
+    color: var(--muted);
+    line-height: 1.7;
+    font-size: 13px;
+    margin: 6px 0 0;
+}
+
+.intro-dashboard-art {
+    flex: 0 0 140px;
+    width: 140px;
+    max-width: 30%;
+}
+
+.intro-dashboard-privacy {
+    margin: 18px 0 28px;
+    padding: 16px 20px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    background: var(--surface);
+}
+
+.intro-dashboard-privacy strong {
+    font-size: 13px;
+    color: var(--accent);
+}
+
+.intro-dashboard-heading h2 {
+    font-size: 18px;
+    margin: 0;
+}
+
+#introductions-status {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 16px 0;
+}
+
+#introductions-list {
+    display: grid;
+    gap: 16px;
+}
+
+.intro-dashboard-card,
+.intro-dashboard-empty {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 24px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.intro-dashboard-empty {
+    text-align: center;
+    padding: 46px 24px;
+}
+
+.intro-dashboard-card h3,
+.intro-dashboard-empty h3 {
+    font-size: 16px;
+    margin: 0;
+}
+
+.intro-dashboard-muted {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+    margin: 6px 0;
+}
+
+.intro-dashboard-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.intro-dashboard-badge {
+    color: var(--accent);
+    background: rgba(155, 135, 245, .1);
+    padding: 7px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+}
+
+.intro-dashboard-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    padding: 20px 0;
+    margin: 16px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.intro-dashboard-field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.intro-dashboard-field > span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.intro-dashboard-field > strong {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.intro-dashboard-actions,
+.intro-dashboard-pagination {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.intro-dashboard-delete {
+    background: transparent;
+    color: #fca5a5;
+    border: 1px solid rgba(252, 165, 165, .28);
+    margin-left: auto;
+}
+
+.intro-dashboard-delete:hover {
+    background: rgba(252, 165, 165, .09);
+}
+
+#introductions button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.intro-dashboard-detail {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.intro-dashboard-detail h3 {
+    color: var(--accent);
+}
+
+.intro-dashboard-duration {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 13px;
+    color: var(--accent);
+}
+
+.intro-dashboard-timeline {
+    list-style: none;
+    margin: 18px 0 0;
+    padding: 0 0 0 16px;
+    border-left: 1px solid rgba(155, 135, 245, .4);
+    display: grid;
+    gap: 16px;
+}
+
+.intro-dashboard-event {
+    position: relative;
+    display: grid;
+    gap: 5px;
+    font-size: 13px;
+}
+
+.intro-dashboard-event::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: -21px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+.intro-dashboard-campaign {
+    color: var(--accent);
+    font-size: 12px;
+}
+
+.intro-dashboard-pagination {
+    justify-content: center;
+    margin-top: 22px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.intro-dashboard-disclaimer {
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--muted);
+    text-align: center;
+    margin: 22px 0;
+}
+
+@media (max-width: 700px) {
+    #introductions {
+        margin-top: 20px;
+    }
+
+    .intro-dashboard-hero,
+    .intro-dashboard-card {
+        padding: 18px;
+    }
+
+    .intro-dashboard-fields {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .intro-dashboard-art {
+        flex-basis: 75px;
+        width: 75px;
+    }
+
+    .intro-dashboard-delete {
+        margin-left: 0;
+    }
+}
+
+/* P2.3: introduction deletion confirmation */
+
+.introduction-notification {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 18px 20px;
+    margin: 0 0 18px;
+    border: 1px solid rgba(52, 211, 153, .28);
+    border-left: 3px solid var(--green);
+    background: var(--surface);
+    border-radius: 12px;
+}
+
+.introduction-notification strong {
+    color: var(--green);
+    font-size: 14px;
+}
+
+.introduction-notification p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.introduction-notification button {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 20px;
+    line-height: 1;
+    padding: 7px 10px;
+}
+
+.introduction-notification button:hover {
+    color: var(--text);
+}

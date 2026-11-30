@@ -9,6 +9,15 @@ from backend.schemas import AnalyticsEventCreate
 from backend.analytics import router as analytics_router
 from backend.campaigns import router as campaigns_router
 from backend.sessions import router as sessions_router
+from backend.introductions import (
+    router as introductions_router,
+    admin_router as introductions_admin_router,
+)
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import (
+    request_validation_exception_handler,
+)
+from fastapi.responses import JSONResponse
 from backend.auth_routes import router as auth_router
 from pathlib import Path
 from fastapi.responses import FileResponse
@@ -62,7 +71,12 @@ async def security_headers(request: Request, call_next):
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
 
     if (
-        request.url.path in {"/dashboard", "/login"}
+        request.url.path in {
+            "/dashboard",
+            "/login",
+            "/introductions",
+            "/introductions/delete",
+        }
         or request.url.path.startswith("/analytics/")
         or request.url.path.startswith("/auth/")
     ):
@@ -99,6 +113,32 @@ app.include_router(analytics_router)
 app.include_router(auth_router)
 app.include_router(campaigns_router)
 app.include_router(sessions_router)
+app.include_router(introductions_router)
+app.include_router(introductions_admin_router)
+
+
+@app.exception_handler(RequestValidationError)
+async def redact_introduction_validation(request, exc):
+    if (
+        request.url.path in {
+            "/introductions",
+            "/introductions/delete",
+        }
+        or request.url.path.startswith(
+            "/analytics/introductions"
+        )
+    ):
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": "Invalid introduction request"
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+
+    return await request_validation_exception_handler(
+        request, exc
+    )
 
 @app.get("/health")
 def health_check():
@@ -170,6 +210,7 @@ PUBLIC_ASSETS = {
     "dashboard.js",
     "campaigns.js",
     "sessions.js",
+    "introductions.js",
     "favicon.svg",
     "vendor/chart.umd.min.js",
 }

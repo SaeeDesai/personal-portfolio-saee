@@ -102,6 +102,47 @@ Session identifiers represent temporary browser identifiers,
 not verified individuals. Recorded activity does not establish
 recruiter identity, hiring interest or real-time presence.
 
+### Professional Introductions
+
+Phase 2.3 adds an optional professional introduction
+section near the public portfolio's existing contact links.
+
+Visitors may voluntarily submit:
+
+- An organization name.
+- An optional predefined professional role.
+- An optional organization domain.
+
+Submitting an introduction requires explicit storage
+consent. Association with previously recorded activity
+requires separate, optional consent.
+
+The introduction interface is collapsed by default and
+does not interrupt ordinary browsing or restrict access
+to the portfolio, projects, publications or resume.
+
+Introductions are always labelled self-reported and
+unverified. They do not establish a visitor's identity,
+employment, session ownership or recruitment intent.
+
+The authenticated Professional Introductions workspace
+provides:
+
+- Paginated, unexpired introduction records.
+- Organization, role and domain details.
+- Submission and expiration timestamps.
+- Optional consent-bounded activity snapshots.
+- Administrator-controlled deletion.
+- Explicit deletion confirmation feedback.
+
+Visitors receive a private deletion code after submission.
+They can copy the code or save a locally generated text
+receipt, then use the code to delete their introduction
+without creating an account.
+
+The public Privacy & Analytics disclosure is presented
+in a separate, scrollable, theme-aware dialog.
+
 ### Visitor privacy
 
 - No analytics tracking cookies
@@ -362,6 +403,73 @@ while the corresponding analytics records are retained.
 
 ---
 
+### Professional Introductions database design
+
+The additive Alembic migration `f3a82c19d604` creates the
+`professional_introductions` table, extending the previous
+campaign-management migration `e8b4c2d91a60`.
+
+The introduction table stores:
+
+| Column | Purpose |
+| --- | --- |
+| `id` | Internal UUID |
+| `organization` | Validated organization name |
+| `professional_role` | Optional predefined role category |
+| `organization_domain` | Optional validated hostname |
+| `consent_version` | Version of the storage consent contract |
+| `association_consented` | Whether optional association consent was supplied |
+| `associated_event_ids` | Bounded array of eligible recorded event identifiers |
+| `deletion_token_hash` | Unique SHA-256 hash of the deletion credential |
+| `created_at` | Server-generated UTC submission timestamp |
+| `expires_at` | UTC expiration timestamp, 30 days after submission |
+
+The table includes expiration indexing and check constraints
+for expiration ordering, association consent and the maximum
+number of associated event references.
+
+No visitor name, complete email address, phone number,
+free-text message or raw deletion credential is requested
+or intentionally stored by this feature.
+
+Organization text validation reduces accidental disclosure
+but cannot guarantee detection of every personal name or
+other information entered into an organization field.
+
+### Consent-bounded activity association
+
+The public collector remains unchanged.
+
+When association consent is provided and supported privacy
+preferences permit association, the backend captures up to
+500 of the most recent eligible, already-recorded event IDs
+matching the supplied temporary session identifier.
+
+Eligible events must be within the analytics retention
+window and recorded no later than the introduction cutoff.
+
+The introduction does not retain the supplied session UUID
+as a direct association field.
+
+Subsequent and delayed events cannot automatically extend
+the captured event-ID set.
+
+Activity is retrieved through a dedicated authenticated
+introduction endpoint, not an unrestricted Session Activity
+timeline.
+
+The activity response excludes raw event IDs, session UUIDs,
+campaign tokens and deletion credentials.
+
+Independent analytics retention can remove underlying events,
+so an introduction's retained event count may decrease over
+time. The snapshot is a fixed reference set, not an immutable
+copy of all underlying analytics data.
+
+A client-supplied session UUID is not proof of ownership or
+identity. Shared, copied or manipulated session identifiers
+can affect attribution.
+
 ## Security and Privacy
 
 Security was particularly important to me because my portfolio is publicly accessible, while the analytics data is intended to remain private.
@@ -486,6 +594,88 @@ visitor profiles.
 
 No additional tracking requests are introduced.
 
+### Professional Introductions security and privacy
+
+Public endpoints:
+
+- `POST /introductions`
+- `POST /introductions/delete`
+
+Authenticated administrator endpoints:
+
+- `GET /analytics/introductions`
+- `GET /analytics/introductions/{id}/activity`
+- `DELETE /analytics/introductions/{id}`
+
+Public submission and deletion requests use the existing
+approved-origin validation, dedicated in-memory rate limits
+and bounded request bodies.
+
+Administrator deletion requires authentication and
+dashboard-origin validation.
+
+Storage consent must be explicitly true. Unexpected request
+fields are rejected. Session references are rejected when
+association consent is absent.
+
+Professional roles are restricted to predefined categories.
+Organization and domain validation rejects recognizable
+email addresses, URLs and other unsupported input formats.
+
+The public form checks analytics opt-out, Global Privacy
+Control, Do Not Track and available session storage before
+including a session reference. The backend also suppresses
+association when supported privacy headers are present.
+
+The server cannot independently inspect browser local
+storage or authenticate ownership of a supplied session UUID.
+
+Deletion credentials contain 32 bytes of cryptographic
+randomness, encoded with an introduction-specific prefix.
+Only the SHA-256 credential hash is stored.
+
+The raw credential is returned in the submission receipt
+and submitted in the deletion request body. It is not
+included in application-generated request URLs, ordinary
+analytics events or analytics CSV exports.
+
+Introduction responses use no-store cache controls.
+Validation errors return generic responses without
+reflecting submitted sensitive input.
+
+Database exception formatting is configured to hide bound
+SQL parameters. The application does not intentionally log
+introduction request bodies or deletion credentials.
+This does not establish the behavior of every external
+hosting, browser or infrastructure logging component.
+
+The browser-generated deletion receipt is an optional
+local text download. It contains the credential, expiration
+and deletion instructions, but no organization details
+or recorded activity history.
+
+Anyone possessing a valid deletion credential can delete
+the corresponding introduction. Credentials cannot be
+recovered from their stored hashes.
+
+Multiple submissions are independent records. Matching
+organization, role or domain values do not establish that
+the same person submitted them.
+
+A client-side submission lock prevents overlapping requests
+from the same form. Server-side idempotency is not implemented,
+so a network interruption and retry can create duplicate
+records.
+
+Visitor and administrator deletion operations are idempotent.
+Public deletion responses do not disclose whether a
+well-formed credential matched an existing record.
+
+Ordinary analytics CSV exports remain restricted to their
+original ten explicitly selected analytics fields.
+Permanent integration tests verify introduction details
+and credentials are excluded.
+
 ### Data retention
 
 Analytics records are subject to a 90-day retention policy.
@@ -501,6 +691,34 @@ campaign metrics may decrease as older events expire.
 
 
 ---
+
+### Professional Introductions retention
+
+Introductions expire 30 days after submission and are
+excluded from administrator reads at their expiration
+boundary.
+
+The existing maintenance process physically deletes
+expired introduction rows. Maintenance is triggered by
+successful production analytics ingestion and selected
+introduction operations, subject to the existing process-local
+24-hour cleanup interval.
+
+Physical deletion may be delayed during inactivity, service
+suspension or maintenance failures. Expiration therefore
+does not guarantee physical erasure at exactly 30 days.
+
+Deleting an introduction removes its stored organization
+information, credential hash and captured activity references.
+It does not delete the independently collected analytics
+events or campaign definitions.
+
+Historical database backups, provider recovery history and
+database storage internals may retain information beyond
+application-level deletion. Backup retention and restoration
+procedures require separate operational management.
+
+The public privacy notice explains these limitations.
 
 ## Repository and Deployment Structure
 
@@ -602,6 +820,43 @@ The production rollout preserved existing analytics records and
 continued using the existing free-tier infrastructure.
 
 ---
+
+### Phase 2.2 production release record
+
+Session Activity completed production deployment and
+14 of 14 final production acceptance checks.
+
+- Backend release: `15c58a839c576adcc77da993dc3958902323527a`.
+- Previous backend release: `03b2d0e9534e42e5e9a700b6c9444677095f3036`.
+- Dashboard release version: 2.2.0.
+- Automated local regression: 222 Python and 33 JavaScript tests.
+- Database migration: none required.
+- Public analytics collector: unchanged.
+
+Production verification covered authenticated access,
+dashboard asset versions, session summaries, ordinary
+session timelines, campaign attribution, navigation,
+mobile layouts and existing dashboard functionality.
+
+### Phase 2.3 release preparation
+
+Professional Introductions has completed local implementation,
+local database migrations and browser acceptance.
+
+The production release remains pending at the time of this
+documentation update.
+
+Unlike Phase 2.2, this release requires an additive production
+database migration, appropriate restricted runtime-role
+permissions and coordinated backend and public frontend releases.
+
+The existing Phase 2.1 backup, migration and rollback
+procedures will be reused. The backend must be verified
+before the new public form is deployed.
+
+The previous production release remains the rollback
+baseline. Automatic migration downgrades are not part of
+the rollback strategy.
 
 ## Running PortfolioPulse Locally
 
@@ -1015,6 +1270,82 @@ resolved before the production release.
 
 ---
 
+### Phase 2.3 Professional Introductions verification
+
+Both isolated local PostgreSQL databases were migrated
+successfully from `e8b4c2d91a60` to `f3a82c19d604`.
+
+Automated introduction coverage includes:
+
+- Required storage consent and consent version.
+- Organization and domain normalization and validation.
+- Predefined professional role categories.
+- Rejection of unexpected personal-information fields.
+- Optional association consent and captured-event limits.
+- Exclusion of later and delayed events from captured activity.
+- Privacy-header enforcement.
+- Authentication and request-origin validation.
+- Submission and deletion rate limiting.
+- Request-body size enforcement.
+- Credential hashing and independent deletion.
+- Expired-record filtering and physical cleanup.
+- Preservation of independently collected analytics.
+- Ordinary analytics CSV export isolation.
+- Generic validation responses and SQL parameter redaction.
+
+The initial frontend-integrated full regression passed
+307 Python tests and 33 collector JavaScript tests.
+
+The subsequent UX polish targeted regression passed
+99 Python tests and 33 collector JavaScript tests.
+
+Local browser acceptance verified standalone submissions,
+consented snapshots, exclusion of subsequent recorded
+resume clicks, opted-out submissions and both deletion
+workflows using synthetic introduction records.
+
+All synthetic introduction records were subsequently
+removed from the local introduction workspace.
+
+Final UX acceptance completed 12 of 12 checks, including
+the privacy dialog, analytics preference controls,
+downloadable deletion receipts, duplicate submission
+guidance, precise timestamps, deletion notifications
+and empty-state behavior.
+
+The final local release regression completed successfully
+on November 30, 2026:
+
+- Python regression: 313 of 313 tests passed.
+- Collector JavaScript regression: 33 of 33 tests passed.
+- Combined automated regression: 346 of 346 tests passed.
+- Final UX acceptance: 12 of 12 checks passed.
+- Both local database revisions: `f3a82c19d604`.
+- Remaining local professional introductions: zero.
+- Existing collector, analytics APIs and dependencies:
+  unchanged.
+- JavaScript syntax and whitespace verification: passed.
+
+These results include the additional CSV isolation,
+credential uniqueness, independent duplicate deletion,
+validation redaction, SQL parameter redaction and
+oversized deletion request regression tests.
+
+Production deployment and production acceptance remain
+pending.
+
+### Phase 2.3 engineering incidents
+
+| Incident | Cause | Resolution |
+| --- | --- | --- |
+| J25 | Non-unique model import replacement anchor | Narrowed the anchor; guard prevented partial writes |
+| J26 | Pending request-size path changes overwritten by append helper | Restored both introduction paths; HTTP 413 tests passed |
+| J27 | Expanded privacy notice overwhelmed the existing footer | Replaced expansion with an accessible, theme-aware dialog |
+| J28 | Duplicate Visitor privacy documentation headings | Restricted insertion to the Features section |
+
+All four incidents were encountered locally before production
+deployment. No production impact was observed.
+
 ## Continuous Integration
 
 GitHub Actions automatically runs the backend CI workflow whenever changes are pushed to the analytics development branch.
@@ -1094,6 +1425,29 @@ previous versions.
 
 ---
 
+### Professional Introductions engineering decisions
+
+The introduction feature deliberately avoids automatic
+visitor identification, account creation, personal contact
+collection and email verification.
+
+Organization information remains separate from ordinary
+analytics. Optional association captures a bounded set of
+existing event references only after explicit consent.
+
+Generated deletion credentials avoid the need for visitor
+passwords, identity recovery infrastructure or paid services.
+
+The implementation reuses the existing backend, PostgreSQL,
+administrator authentication, maintenance and hosting
+infrastructure.
+
+Additional infrastructure cost is targeted at zero, subject
+to existing provider free-tier usage limits.
+
+Session Activity JavaScript syntax checks and both new
+introduction scripts are included in continuous integration.
+
 ## Current Limitations
 
 PortfolioPulse was built for the scale and requirements of a personal portfolio.
@@ -1163,6 +1517,31 @@ These limitations are important when interpreting analytics results and consider
 
 ---
 
+### Professional Introductions limitations
+
+- Introductions are voluntary and may have low participation.
+- Organization and role claims are self-reported, not verified.
+- Organization validation cannot detect all personal information.
+- A session identifier cannot establish identity or ownership.
+- Association is limited to 500 eligible captured events.
+- Retained activity may decrease as underlying events expire.
+- Separate submissions may contain overlapping event references.
+- A network failure and retry may create duplicate introductions.
+- A lost response or deletion code has no automatic recovery flow.
+- Rate limits are process-local and not distributed abuse protection.
+- Expired rows require successful maintenance for physical deletion.
+- Backup and provider recovery retention are separate from live-row
+  deletion.
+- Manual browser verification does not constitute exhaustive
+  cross-browser automation.
+- The feature has not undergone an independent privacy or
+  security audit.
+
+Introduction information should not be interpreted as a
+reliable indicator of hiring decisions or recruitment intent.
+
+---
+
 ## What's Next?
 
 Phase 1 focused on building a functional, privacy-conscious analytics platform and integrating it with my live portfolio.
@@ -1191,19 +1570,58 @@ The Session Activity release is designed as a read-only backend
 and private dashboard extension, requiring no database migration
 or public portfolio collector deployment.
 
-The next planned development milestone is evaluating optional
-visitor introductions while preserving visitor privacy and
-minimizing unnecessary interaction friction.
+Phase 2.3 implements optional professional introductions
+with explicit storage consent, separately consented activity
+association, limited retention and visitor-controlled deletion.
+
+Its local implementation and browser acceptance are complete.
+Final release verification and production deployment remain
+pending.
 
 Some of the features I would like to explore next include:
 
-- Optional visitor introductions
 - Email notifications for selected interactions
 - Weekly analytics reports
 - Improved monitoring and abuse protection
 - More comprehensive frontend testing
 
 Any additional features should preserve the privacy principles that guided the initial implementation.
+
+---
+
+### Planned Phase 2.6 activity presentation refinement
+
+Individual scroll-depth milestones currently appear alongside
+page views and link interactions in recorded activity timelines.
+
+This presentation can make passive navigation appear more
+prominent than meaningful portfolio interactions.
+
+The planned refinement will:
+
+- Preserve scroll-depth collection and aggregate Overview metrics.
+- Summarize maximum recorded scroll depth and milestone counts.
+- Exclude individual scroll milestones from displayed interaction
+  timelines and their corresponding timeline event counts.
+- Apply consistent presentation to Session Activity and consented
+  Professional Introductions activity snapshots.
+- Preserve raw captured and retained event counts for consent
+  auditing.
+- Verify timeline filtering, counts, pagination and empty states.
+
+This is a planned presentation and query refinement, not a
+completed feature. No collection or database schema change
+is currently anticipated.
+
+### Phase 3 commitments
+
+After Phase 2 development and verification, the project will
+be used for a source-code-based technical masterclass,
+architecture and system design interview preparation,
+truthful resume positioning and a professional project launch.
+
+Public demonstration materials will use synthetic data rather
+than real visitor or introduction records.
 
 ---
 

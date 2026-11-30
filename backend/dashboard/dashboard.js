@@ -132,7 +132,8 @@ function renderCampaigns(campaigns) {
 async function loadDashboard() {
     if (
         window.location.hash === "#campaign-manager" ||
-        window.location.hash === "#session-activity"
+        window.location.hash === "#session-activity" ||
+        window.location.hash === "#introductions"
     ) {
         return;
     }
@@ -367,6 +368,7 @@ window.addEventListener("hashchange", event => {
     const privateWorkspaces = [
         "#campaign-manager",
         "#session-activity",
+        "#introductions",
     ];
 
     if (

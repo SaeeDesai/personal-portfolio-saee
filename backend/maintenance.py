@@ -3,7 +3,12 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import delete
 
 from backend.database import SessionLocal
-from backend.models import AnalyticsEvent, AdminSession, LoginAttempt
+from backend.models import (
+    AnalyticsEvent,
+    AdminSession,
+    LoginAttempt,
+    ProfessionalIntroduction,
+)
 from threading import Lock
 from time import monotonic
 
@@ -32,6 +37,17 @@ def cleanup():
                 LoginAttempt.created_at <
                 now - timedelta(minutes=15)
             )
+        )
+
+        introductions = db.execute(
+            delete(ProfessionalIntroduction).where(
+                ProfessionalIntroduction.expires_at <= now
+            )
+        )
+
+        print(
+            "Expired professional introductions removed: "
+            f"{introductions.rowcount}"
         )
 
         print(f"Expired analytics events removed: {events.rowcount}")

@@ -17,6 +17,7 @@ PUBLIC_FILES = frozenset({
     "style.css",
     "script.js",
     "analytics.js",
+    "introductions.js",
     "images/android-chrome-192x192.png",
     "images/myimg-removebg.png",
     "images/about_me.png",

@@ -3,6 +3,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     DateTime,
     Integer,
     String,
@@ -12,7 +13,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import UUID, ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.database import Base
@@ -169,4 +170,65 @@ class LoginAttempt(Base):
         server_default=func.now(),
         nullable=False,
         index=True,
+    )
+
+class ProfessionalIntroduction(Base):
+    __tablename__ = "professional_introductions"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    organization: Mapped[str] = mapped_column(
+        String(120), nullable=False
+    )
+
+    professional_role: Mapped[str | None] = mapped_column(
+        String(32), nullable=True
+    )
+
+    organization_domain: Mapped[str | None] = mapped_column(
+        String(253), nullable=True
+    )
+
+    consent_version: Mapped[str] = mapped_column(
+        String(16), nullable=False
+    )
+
+    association_consented: Mapped[bool] = mapped_column(
+        Boolean, nullable=False
+    )
+
+    associated_event_ids: Mapped[list[int]] = mapped_column(
+        ARRAY(BigInteger), nullable=False
+    )
+
+    deletion_token_hash: Mapped[str] = mapped_column(
+        String(64), nullable=False, unique=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "expires_at > created_at",
+            name="ck_introduction_expiration",
+        ),
+        CheckConstraint(
+            "cardinality(associated_event_ids) <= 500",
+            name="ck_introduction_event_limit",
+        ),
+        CheckConstraint(
+            "association_consented OR "
+            "cardinality(associated_event_ids) = 0",
+            name="ck_introduction_association_consent",
+        ),
     )

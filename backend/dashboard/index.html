@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>PortfolioPulse | Analytics</title>
     <link rel="icon" type="image/svg+xml" href="/dashboard-assets/favicon.svg?v=2.1.1">
-    <link rel="stylesheet" href="/dashboard-assets/style.css?v=2.2.0">
+    <link rel="stylesheet" href="/dashboard-assets/style.css?v=2.3.0">
 </head>
 
 <body>
@@ -27,6 +27,7 @@
             <a href="#overview" class="nav-link active">Overview</a>
             <a href="#campaign-manager" class="nav-link">Campaign Manager</a>
             <a href="#session-activity" class="nav-link">Session Activity</a>
+            <a href="#introductions" class="nav-link">Professional Introductions</a>
             <a href="#traffic" class="nav-link">Traffic analytics</a>
             <a href="#engagement" class="nav-link">Engagement</a>
             <a href="#acquisition" class="nav-link">Acquisition</a>
@@ -442,15 +443,113 @@
 
         </section>
 
+
+        <section id="introductions" hidden>
+
+            <div class="intro-dashboard-hero">
+                <div>
+                    <span class="eyebrow">A HUMAN CONNECTION</span>
+                    <h2>Every introduction opens a possibility.</h2>
+                    <p>
+                        Explore voluntary professional introductions,
+                        shared with explicit consent.
+                    </p>
+                </div>
+
+                <svg viewBox="0 0 140 100"
+                     aria-hidden="true"
+                     class="intro-dashboard-art">
+                    <rect x="12" y="14" width="116" height="72"
+                          rx="12" fill="#9b87f5" fill-opacity=".08"
+                          stroke="#9b87f5" stroke-opacity=".6"/>
+                    <circle cx="42" cy="40" r="10"
+                            fill="none" stroke="#bba9ff"
+                            stroke-width="2"/>
+                    <path d="M23 69 Q42 46 61 69"
+                          fill="none" stroke="#bba9ff"
+                          stroke-width="2" stroke-linecap="round"/>
+                    <path d="M77 36 H111 M77 48 H104 M77 60 H111"
+                          stroke="#9b87f5" stroke-width="4"
+                          stroke-linecap="round"/>
+                    <circle cx="118" cy="77" r="12" fill="#9b87f5"/>
+                    <path d="M113 77 L117 81 L124 73"
+                          fill="none" stroke="#161121"
+                          stroke-width="2" stroke-linecap="round"
+                          stroke-linejoin="round"/>
+                </svg>
+            </div>
+
+            <div class="intro-dashboard-privacy">
+                <strong>Voluntary and self-reported.</strong>
+                <p>
+                    Introductions do not verify identity, employment
+                    or session ownership. Activity associations show
+                    only events captured when consent was provided.
+                    Expired introductions are excluded automatically.
+                </p>
+            </div>
+
+            <div class="intro-dashboard-heading">
+                <div>
+                    <h2>Recorded introductions</h2>
+                    <p>All unexpired records, retained for 30 days.</p>
+                </div>
+            </div>
+
+            <p id="introductions-status"
+               role="status"
+               aria-live="polite"></p>
+
+            <div id="introduction-notification"
+                 class="introduction-notification"
+                 hidden>
+                <div>
+                    <strong id="introduction-notification-title"
+                            role="status"
+                            aria-live="polite"></strong>
+                    <p>
+                        Its activity associations are no longer
+                        available. Independent analytics remain.
+                    </p>
+                </div>
+
+                <button type="button"
+                        id="introduction-notification-dismiss"
+                        aria-label="Dismiss notification">
+                    ×
+                </button>
+            </div>
+
+            <div id="introductions-list"
+                 aria-busy="false"></div>
+
+            <div class="intro-dashboard-pagination">
+                <button id="introductions-previous"
+                        class="secondary-btn"
+                        disabled>Previous</button>
+                <span id="introductions-page">Page 1</span>
+                <button id="introductions-next"
+                        class="secondary-btn"
+                        disabled>Next</button>
+            </div>
+
+            <p class="intro-dashboard-disclaimer">
+                Private introductions are never included in
+                ordinary analytics CSV exports.
+            </p>
+
+        </section>
+
         <footer>
             PortfolioPulse · Privacy-conscious portfolio analytics
         </footer>
     </main>
 
     <script src="/dashboard-assets/vendor/chart.umd.min.js" defer></script>
-    <script src="/dashboard-assets/dashboard.js?v=2.2.0" defer></script>
-    <script src="/dashboard-assets/campaigns.js?v=2.2.0" defer></script>
+    <script src="/dashboard-assets/dashboard.js?v=2.3.0" defer></script>
+    <script src="/dashboard-assets/campaigns.js?v=2.3.0" defer></script>
     <script src="/dashboard-assets/sessions.js?v=2.2.0" defer></script>
+    <script src="/dashboard-assets/introductions.js?v=2.3.0" defer></script>
 </body>
 
 </html>
