@@ -276,11 +276,12 @@ These metrics are intended to provide useful insights rather than perfectly meas
 ## Database Design
 
 PostgreSQL is used to store analytics events, administrator sessions,
-login attempts and managed campaigns.
+login attempts, managed campaigns and voluntary professional
+introductions.
 
 I chose a relational database because the analytics events follow a consistent structure and the dashboard requires filtering, grouping, counting and aggregation across different time periods.
 
-The database currently consists of four main tables.
+The database currently consists of five main application tables, in addition to Alembic's migration revision table.
 
 ### `analytics_events`
 
@@ -843,8 +844,9 @@ mobile layouts and existing dashboard functionality.
 Professional Introductions has completed local implementation,
 local database migrations and browser acceptance.
 
-The production release remains pending at the time of this
-documentation update.
+Production deployment was completed on November 30, 2026.
+Final production acceptance and synthetic introduction cleanup
+were completed on December 1, 2026.
 
 Unlike Phase 2.2, this release requires an additive production
 database migration, appropriate restricted runtime-role
@@ -1334,8 +1336,10 @@ credential uniqueness, independent duplicate deletion,
 validation redaction, SQL parameter redaction and
 oversized deletion request regression tests.
 
-Production deployment and production acceptance remain
-pending.
+Production deployment and all 123 planned production acceptance
+checks have been completed successfully. Final independent database
+verification confirmed removal of both designated synthetic
+introduction records.
 
 ### Professional Introductions lifecycle hardening
 
@@ -1377,6 +1381,168 @@ The public introduction script uses asset version 2.3.1.
 The existing collector and backend dashboard behavior
 remain unchanged.
 
+### Phase 2.3 production release record
+
+Production deployment completed on November 30, 2026.
+Final production acceptance completed on December 1, 2026.
+
+| Release component | Verified reference |
+| --- | --- |
+| Backend implementation | `0f735bac11b3bde31339724b31f7a70048e8fd32` |
+| Previous backend rollback baseline | `15c58a839c576adcc77da993dc3958902323527a` |
+| Frontend release commit | `6aa9914a2f5915015af83888f57bad1d1dca8aec` |
+| Frontend merge commit | `30b095452475b119de28f2986142e354a8683e75` |
+| Frontend pull request | #5 |
+| Previous frontend baseline | `369f5d2f5d34a15e441239ab6fc7c90afdc369c0` |
+| Production database revision | `f3a82c19d604` |
+| Dashboard assets | 2.3.0 |
+| Public stylesheet and main script | 2.3.0 |
+| Public introduction script | 2.3.1 |
+| Unchanged public analytics collector | 2.1.1 |
+
+The backend was deployed manually to Render.
+The public portfolio was deployed through a narrowly scoped
+GitHub Pages pull request containing only four public files.
+
+The original portfolio URL, analytics collector, resume,
+publications and other protected portfolio assets were preserved.
+
+#### Production backup and recovery
+
+Before modifying the production schema, the PostgreSQL 18.7
+database was backed up using compatible containerized tools.
+
+The connection required certificate and hostname verification,
+a minimum TLS version of 1.2 and no unencrypted fallback.
+Client-side connection information confirmed TLS 1.3.
+
+The private custom-format backup was 14,620 bytes.
+Its SHA-256 checksum was recorded and verified before restoration
+and again before migration.
+
+The backup was stored outside the repository with restricted
+file and directory permissions.
+
+The exact archive was successfully restored into an isolated
+PostgreSQL 18.7 container without production credentials,
+external network access or published ports.
+
+All five pre-migration tables and the previous migration
+revision were recovered. The restored inventory contained
+140 analytics events, 11 distinct recorded sessions and
+two managed campaigns.
+
+The recovery container was subsequently removed.
+
+The backup excluded ownership and privilege restoration.
+Production permissions were verified separately.
+Restricted file permissions do not constitute encryption at rest.
+
+#### Guarded additive production migration
+
+The explicitly authorized migration advanced the production
+database from `e8b4c2d91a60` to `f3a82c19d604`.
+
+SQL generated from the committed Alembic migration was executed
+inside a guarded PostgreSQL transaction.
+
+Relevant tables were briefly locked to permit consistent
+before-and-after data verification.
+
+| Existing data | Before | After |
+| --- | ---: | ---: |
+| Analytics events | 140 | 140 |
+| Distinct recorded sessions | 11 | 11 |
+| Managed campaigns | 2 | 2 |
+
+Existing analytics and campaign fingerprints remained identical.
+
+The new introduction table, primary key, unique credential
+hash constraint, three check constraints and expiration index
+were verified before commit.
+
+The restricted production application role received SELECT,
+INSERT and DELETE permissions on the new introduction table.
+
+UPDATE, TRUNCATE, REFERENCES, TRIGGER and MAINTAIN permissions
+were verified absent, along with unnecessary grant options.
+
+An independent runtime-role connection confirmed successful
+access to the newly committed table.
+
+#### Production acceptance
+
+| Acceptance category | Passed |
+| --- | ---: |
+| Backend HTTP verification | 47/47 |
+| Authenticated dashboard acceptance | 9/9 |
+| Live public asset integrity | 10/10 |
+| Public visual acceptance | 9/9 |
+| Consented introduction submission | 7/7 |
+| Activity snapshot baseline | 7/7 |
+| Consent boundary verification | 6/6 |
+| Opted-out standalone introduction | 10/10 |
+| Visitor-controlled deletion | 8/8 |
+| Administrator-controlled deletion | 10/10 |
+| **Total** | **123/123** |
+
+The public production assets matched the corresponding
+committed release files byte-for-byte.
+
+The consented production introduction captured 14 eligible
+event references, including one resume click and one minute
+and 14 seconds of estimated active viewing duration.
+
+A subsequent resume click was successfully recorded in
+ordinary Session Activity but did not extend the introduction
+snapshot. Its captured count, retained count, original resume
+click and estimated duration remained unchanged.
+
+The opted-out production introduction was accepted with zero
+associated activity references.
+
+Visitor-controlled deletion removed only the intended
+standalone introduction. Repeated deletion returned the
+same generic confirmation.
+
+Administrator-controlled deletion removed the remaining
+synthetic introduction while preserving the independently
+recorded browsing activity.
+
+#### Final synthetic cleanup verification
+
+An independent read-only production database verification
+using the restricted runtime role confirmed that both
+designated synthetic introduction records had been removed.
+
+Existing analytics and managed campaigns remained accessible.
+No production data or schema changes were made by the
+verification procedure.
+
+Synthetic browsing events remain subject to the ordinary
+90-day analytics retention policy.
+
+No genuine visitor or introduction records were exposed
+during acceptance.
+
+#### Release status
+
+Phase 2.3 implementation, deployment, production acceptance
+and synthetic introduction cleanup are complete.
+
+The final automated regression suite contains 356 passing
+tests: 313 Python and 43 JavaScript.
+
+All 12 final local UX acceptance checks and all 123 planned
+production acceptance checks passed.
+
+Phase 2.3 closed on December 1, 2026.
+
+The application has not undergone an independent security
+or privacy audit. Successful acceptance establishes verified
+behavior for the tested scenarios, not a universal guarantee
+against every failure or abuse case.
+
 ### Phase 2.3 engineering incidents
 
 | Incident | Cause | Resolution |
@@ -1385,15 +1551,64 @@ remain unchanged.
 | J26 | Pending request-size path changes overwritten by append helper | Restored both introduction paths; HTTP 413 tests passed |
 | J27 | Expanded privacy notice overwhelmed the existing footer | Replaced expansion with an accessible, theme-aware dialog |
 | J28 | Duplicate Visitor privacy documentation headings | Restricted insertion to the Features section |
+| J29 | Incorrect TLS diagnostic boundary and PostgreSQL 18 connection-information parsing assumptions | Verified the client-side TLS connection using the actual output format while retaining strict certificate and hostname validation |
 
-All four incidents were encountered locally before production
+J25 through J28 were encountered locally before production
 deployment. No production impact was observed.
+
+J29 occurred during the production backup preflight. Both
+unsuccessful diagnostics stopped before backup creation and
+made no production data or schema modifications.
 
 The subsequent release source review also identified a
 potential receipt lifecycle issue. It was corrected and
 verified with permanent simulated-browser regression
 tests before production deployment. No actual credential
 leak was observed.
+
+### J29: Production TLS verification diagnostic
+
+The initial backup preflight queried PostgreSQL's pg_stat_ssl
+and incorrectly assumed that the returned value necessarily
+described the complete client-to-database-service connection.
+
+The server-side query reported false. An intermediary
+connection boundary may explain this observation, but the
+provider's exact internal transport was not independently
+established.
+
+The first corrected diagnostic examined client-side psql
+connection information but expected the SSL connection status
+and negotiated TLS protocol to appear on the same output line.
+
+PostgreSQL 18 presented the values separately, resulting in
+another verification failure despite confirmed SSL status.
+
+The final diagnostic parsed the actual client-side output
+format and confirmed an encrypted TLS 1.3 connection.
+
+Strict verification was preserved throughout:
+
+- sslmode=verify-full.
+- Trusted CA certificates.
+- Certificate and hostname validation.
+- Minimum TLS 1.2.
+- No unencrypted fallback.
+- GSS encryption negotiation disabled for this verification
+  procedure.
+
+The corrected production backup and isolated recovery both
+passed.
+
+No production schema or data modifications occurred during
+either failed diagnostic.
+
+The incident demonstrates why security verification must
+measure the correct connection boundary and interpret the
+actual tool output. Verification failures should be
+investigated without weakening security requirements.
+
+J29 is resolved.
 
 ## Continuous Integration
 
@@ -1624,9 +1839,9 @@ Phase 2.3 implements optional professional introductions
 with explicit storage consent, separately consented activity
 association, limited retention and visitor-controlled deletion.
 
-Its local implementation and browser acceptance are complete.
-Final release verification and production deployment remain
-pending.
+Its implementation, local acceptance, production deployment and
+final production acceptance are complete. Phase 2.3 was closed
+on December 1, 2026.
 
 Some of the features I would like to explore next include:
 
