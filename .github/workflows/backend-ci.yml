@@ -78,3 +78,6 @@ jobs:
 
       - name: Run professional introduction behavior tests
         run: node --test scripts/test_introductions.cjs
+
+      - name: Run scheduled email delivery tests
+        run: node --test scripts/test_scheduler.cjs

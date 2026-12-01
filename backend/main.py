@@ -19,6 +19,7 @@ from fastapi.exception_handlers import (
 )
 from fastapi.responses import JSONResponse
 from backend.auth_routes import router as auth_router
+from backend.notification_routes import router as scheduler_router
 from pathlib import Path
 from fastapi.responses import FileResponse
 from fastapi import Request
@@ -79,6 +80,7 @@ async def security_headers(request: Request, call_next):
         }
         or request.url.path.startswith("/analytics/")
         or request.url.path.startswith("/auth/")
+        or request.url.path.startswith("/scheduler/")
     ):
         response.headers["Cache-Control"] = "no-store"
 
@@ -115,6 +117,7 @@ app.include_router(campaigns_router)
 app.include_router(sessions_router)
 app.include_router(introductions_router)
 app.include_router(introductions_admin_router)
+app.include_router(scheduler_router)
 
 
 @app.exception_handler(RequestValidationError)
@@ -127,11 +130,16 @@ async def redact_introduction_validation(request, exc):
         or request.url.path.startswith(
             "/analytics/introductions"
         )
+        or request.url.path.startswith("/scheduler/")
     ):
         return JSONResponse(
             status_code=422,
             content={
-                "detail": "Invalid introduction request"
+                "detail": (
+                    "Invalid scheduler request"
+                    if request.url.path.startswith("/scheduler/")
+                    else "Invalid introduction request"
+                )
             },
             headers={"Cache-Control": "no-store"},
         )

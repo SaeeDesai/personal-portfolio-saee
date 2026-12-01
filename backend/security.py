@@ -64,6 +64,8 @@ class RequestSizeLimitMiddleware:
                 "/analytics/managed-campaigns",
                 "/introductions",
                 "/introductions/delete",
+                "/scheduler/claim",
+                "/scheduler/acknowledge",
             }
             or scope["method"] != "POST"
         ):

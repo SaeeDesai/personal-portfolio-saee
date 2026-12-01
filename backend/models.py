@@ -232,3 +232,91 @@ class ProfessionalIntroduction(Base):
             name="ck_introduction_association_consent",
         ),
     )
+
+
+class EmailDelivery(Base):
+    __tablename__ = "email_deliveries"
+
+    dedup_key: Mapped[str] = mapped_column(
+        String(64),
+        primary_key=True,
+    )
+
+    delivery_type: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+    )
+
+    claim_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    claimed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+
+    attempt_count: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        server_default="0",
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "delivery_type IN ("
+            "'campaign_resume', 'ordinary_resume', "
+            "'introduction', 'interaction_batch', "
+            "'weekly_report')",
+            name="ck_email_delivery_type",
+        ),
+        CheckConstraint(
+            "status IN ("
+            "'pending', 'claimed', 'sent', "
+            "'failed', 'ambiguous', 'suppressed')",
+            name="ck_email_delivery_status",
+        ),
+        CheckConstraint(
+            "attempt_count >= 0",
+            name="ck_email_delivery_attempt_count",
+        ),
+        CheckConstraint(
+            "expires_at > created_at",
+            name="ck_email_delivery_expiration",
+        ),
+        Index(
+            "ix_email_deliveries_claim_id",
+            "claim_id",
+        ),
+        Index(
+            "ix_email_deliveries_type_claimed",
+            "delivery_type",
+            "claimed_at",
+        ),
+        Index(
+            "ix_email_deliveries_expires_at",
+            "expires_at",
+        ),
+    )
