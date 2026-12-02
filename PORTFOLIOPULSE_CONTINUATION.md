@@ -4,45 +4,47 @@
 
 December 1, 2026.
 
-P2.4 deployed and recurring scheduler installed.
-Manual production acceptance passed.
+P2.4 implementation, production acceptance and recurring
+scheduler verification complete.
 
-P2.5 Groups A, B and C implemented locally.
-Weekly report generation, shared claiming,
-acknowledgement and scheduler compatibility verified.
+Three consecutive time-driven executions completed
+successfully.
 
-Combined regression: 481 passed, followed by one
-additional permanent scheduler compatibility test.
-Expected final automated inventory: 482.
+P2.5 implemented, regression tested, committed, deployed
+and weekly reporting enabled in production.
 
-Production still runs P2.4.
-Weekly reporting remains disabled.
+First naturally scheduled weekly email remains pending:
+Monday December 7, 2026, from 8 AM America/Chicago.
 
-Next: release candidate commit, independent source
-review, GitHub Actions and guarded backend deployment.
+Next development milestone: P2.6 Session Activity and
+Professional Introduction presentation improvements.
 
-First automatic P2.4 trigger execution and sustained
-resource consumption remain operational observations.
-Do not repeat completed manual acceptance.
+Do not repeat completed P2.4 or P2.5 implementation
+and manual acceptance procedures.
+
+Sustained provider resource monitoring remains ongoing.
 
 ## Verified release baseline
 
-- Production backend: `119a0ed26602e3661231a460877c8b18122de809`
-- Backend rollback: `0f735bac11b3bde31339724b31f7a70048e8fd32`
+- Production backend: `b538cf2f754057afdad55a63102521bc551e2f07`
+- Backend rollback: `119a0ed26602e3661231a460877c8b18122de809`
+- Earlier P2.3 backend: `0f735bac11b3bde31339724b31f7a70048e8fd32`
 - Frontend merge: `30b095452475b119de28f2986142e354a8683e75`
 - Backend branch: `feature/portfoliopulse-analytics`
 - Frontend branch: `main`
 - Production and local database revision: `a91e4c7b2d60`
-- Previous database revision: `f3a82c19d604`
-- P2.4 regression: 427/427.
-- P2.4 release candidate CI: passed.
-- Production scheduler: active, one 30-minute trigger.
+- P2.5 regression inventory: 482/482.
+- P2.5 release candidate GitHub Actions: passed.
+- Production compatibility: 15/15.
+- Production scheduler: one 30-minute trigger.
+- Interaction notifications: enabled.
+- Weekly reporting: enabled.
 
-No frontend deployment required for P2.4.
-Keep the additive migration during ordinary backend rollback.
+No frontend deployment or database migration required
+for P2.5.
 
-See `PORTFOLIOPULSE_P24_RELEASE.md` for the production
-release record, acceptance results and limitations.
+See PORTFOLIOPULSE_P24_RELEASE.md and
+PORTFOLIOPULSE_P25_RELEASE.md for release details.
 
 ## Completed verification
 
@@ -110,8 +112,9 @@ Rotating the deduplication secret requires careful handling
 because existing deduplication keys depend on it.
 
 Actual manual scheduler execution and Render cold starts
-verified. Initial provider usage recorded. Sustained usage
-and first automatic trigger execution remain to be observed.
+verified. Three consecutive automatic executions completed.
+Initial provider usage recorded. Sustained usage remains
+to be monitored.
 
 ## P2.5 requirements
 
@@ -151,26 +154,30 @@ No new migration, trigger or scheduler credential.
 
 ## Pending changes and next step
 
-P2.5 local implementation and regression complete.
+P2.5 implementation and deployment complete.
+First actual weekly email acceptance remains pending.
 
-Prepare release candidate, inspect committed source
-and verify GitHub Actions.
+Next executable development step:
 
-Deploy backend with WEEKLY_REPORTS_ENABLED=false.
-Preserve existing production interaction notifications,
-credentials and activation timestamp.
+Inspect the committed Session Activity and professional
+introduction activity APIs, schemas, dashboard JavaScript,
+CSS and existing tests.
 
-Do not change the installed Apps Script source.
-Do not install another recurring trigger.
+Implement P2.6 scroll consolidation and session card
+presentation improvements.
 
-Production weekly reporting acceptance and activation
-require separate authorization.
+Preserve raw event storage, consent associations,
+existing Overview aggregates and public collector.
 
-Do not manipulate the production clock or create an
-uncontrolled historical report backlog.
+Do not modify notification behavior or install additional
+scheduler triggers.
 
-Verify first automatic P2.4 execution when available.
-Monitor provider usage after sustained polling.
+Monitor Render and Neon resource usage.
+
+After P2.6 production acceptance, separately plan and
+authorize the final analytics reset.
+
+Preserve all Phase 3 commitments.
 
 ## P2.6 scope
 
@@ -310,7 +317,13 @@ and delivery records until the separately authorized reset.
 Render and Neon resource snapshots show substantial
 remaining allowances. Sustained usage is not yet measured.
 
-First automatic trigger execution still requires observation.
+Automatic execution observation completed December 1:
+
+- 6:10:21 PM Central: 19.551 seconds, completed.
+- 6:40:20 PM Central: 21.994 seconds, completed.
+- 7:10:20 PM Central: 19.613 seconds, completed.
+
+Three consecutive time-driven executions succeeded.
 
 All P2.5, P2.6, analytics-reset and Phase 3 commitments
 remain intact.
@@ -370,3 +383,38 @@ Production remains unchanged.
 
 P2.6, final analytics reset and all Phase 3 commitments
 remain intact.
+
+
+## P2.5 production release verification
+
+December 1, 2026.
+
+- Python regression: 417 passed.
+- JavaScript regression: 65 passed.
+- Combined regression inventory: 482.
+- New automated tests since P2.4: 55.
+- Standalone weekly scheduler simulation: passed.
+- Release candidate source review: completed.
+- Release candidate GitHub Actions: passed.
+- Production HTTP compatibility: 15/15.
+- Render deployment: successful.
+- Weekly reporting enabled.
+
+No database migration, new credential, Apps Script
+source change or additional trigger required.
+
+Existing interaction configuration retained.
+
+First weekly report eligibility:
+December 7, 2026, from 8 AM Central.
+
+Reporting period: November 30 to December 6.
+Comparison period: November 23 to November 29.
+
+Actual weekly email receipt and persistent production
+weekly deduplication remain to be verified.
+
+J30 resolved. No additional engineering incidents
+reported during P2.5 deployment.
+
+Next development milestone: P2.6.
