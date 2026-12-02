@@ -1751,3 +1751,57 @@ select:disabled {
 .introduction-notification button:hover {
     color: var(--text);
 }
+
+
+/* P2.6 session presentation */
+
+.session-card-header {
+    flex-wrap: wrap;
+}
+
+.session-heading {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.session-heading .session-resume-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 500;
+    margin-top: 0.35rem;
+}
+
+.session-resume-indicator svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    flex-shrink: 0;
+}
+
+.session-card .session-detail-campaigns {
+    margin-block: 0.65rem;
+}
+
+.session-card .session-campaign-label {
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.session-metrics {
+    grid-template-columns: repeat(
+        auto-fit, minmax(min(100%, 135px), 1fr)
+    );
+}
+
+.session-metric {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.session-duration-note {
+    overflow-wrap: anywhere;
+}
+
+.session-duration-note + .session-duration-note {
+    margin-top: 0.5rem;
+}

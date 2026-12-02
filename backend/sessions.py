@@ -79,8 +79,18 @@ def session_summary_query(since, as_of):
             func.count(events.id).label("event_count"),
 
             func.count(events.id).filter(
-                events.event_type != "active_duration"
+                events.event_type.not_in(
+                    ("active_duration", "scroll_depth")
+                )
             ).label("timeline_event_count"),
+
+            count_event("scroll_depth").label(
+                "scroll_event_count"
+            ),
+
+            count_event("active_duration").label(
+                "duration_event_count"
+            ),
 
             count_event("page_view").label("page_views"),
             count_event("resume_click").label("resume_clicks"),
@@ -137,7 +147,78 @@ def session_summary_query(since, as_of):
     )
 
 
-def build_summary(row):
+def load_summary_campaigns(
+    db, session_ids, since, as_of
+):
+    """Load bounded campaign metadata for the selected page.
+
+    Attribution includes all recorded event types, including
+    scroll and duration reports that are summarized separately.
+    """
+
+    if not session_ids:
+        return {}
+
+    associations = (
+        select(
+            events.session_id.label("session_id"),
+            Campaign.id.label("campaign_id"),
+            Campaign.company,
+            Campaign.role,
+        )
+        .join(
+            Campaign,
+            events.campaign_id == Campaign.id,
+        )
+        .where(
+            events.session_id.in_(session_ids),
+            *window_conditions(since, as_of),
+        )
+        .distinct()
+        .subquery()
+    )
+
+    ranked = (
+        select(
+            associations,
+            func.row_number().over(
+                partition_by=associations.c.session_id,
+                order_by=(
+                    associations.c.company,
+                    associations.c.role,
+                    associations.c.campaign_id,
+                ),
+            ).label("position"),
+        )
+        .subquery()
+    )
+
+    rows = db.execute(
+        select(ranked)
+        .where(ranked.c.position <= 100)
+        .order_by(
+            ranked.c.session_id,
+            ranked.c.position,
+        )
+    ).all()
+
+    result = {}
+
+    for row in rows:
+        result.setdefault(
+            row.session_id, []
+        ).append(
+            SessionCampaign(
+                campaign_id=row.campaign_id,
+                company=row.company,
+                role=row.role,
+            )
+        )
+
+    return result
+
+
+def build_summary(row, campaigns):
     has_unattributed = row.unattributed_event_count > 0
 
     if row.campaign_count == 0:
@@ -157,6 +238,13 @@ def build_summary(row):
 
         event_count=row.event_count,
         timeline_event_count=row.timeline_event_count,
+        scroll_event_count=row.scroll_event_count,
+        duration_event_count=row.duration_event_count,
+
+        recorded_span_seconds=(
+            row.last_recorded_at
+            - row.first_recorded_at
+        ).total_seconds(),
 
         page_views=row.page_views,
         resume_clicks=row.resume_clicks,
@@ -177,6 +265,7 @@ def build_summary(row):
         attribution=attribution,
         campaign_count=row.campaign_count,
         has_unattributed_activity=has_unattributed,
+        campaigns=campaigns,
     )
 
 
@@ -233,6 +322,15 @@ def list_sessions(
 
     rows = db.execute(query).all()
 
+    selected = rows[:limit]
+
+    campaign_map = load_summary_campaigns(
+        db,
+        [row.session_id for row in selected],
+        since,
+        as_of,
+    )
+
     return SessionListResponse(
         days=days,
         since=since,
@@ -241,8 +339,11 @@ def list_sessions(
         offset=offset,
         has_more=len(rows) > limit,
         sessions=[
-            build_summary(row)
-            for row in rows[:limit]
+            build_summary(
+                row,
+                campaign_map.get(row.session_id, []),
+            )
+            for row in selected
         ],
     )
 
@@ -273,41 +374,22 @@ def get_session_timeline(
             detail="No session activity in selected period",
         )
 
-    summary = build_summary(summary_row)
+    campaigns = load_summary_campaigns(
+        db,
+        [session_id],
+        since,
+        as_of,
+    ).get(session_id, [])
+
+    summary = build_summary(
+        summary_row,
+        campaigns,
+    )
 
     conditions = (
         events.session_id == session_id,
         *window_conditions(since, as_of),
     )
-
-    campaign_rows = db.execute(
-        select(
-            Campaign.id.label("campaign_id"),
-            Campaign.company,
-            Campaign.role,
-        )
-        .join(
-            events,
-            events.campaign_id == Campaign.id,
-        )
-        .where(*conditions)
-        .distinct()
-        .order_by(
-            Campaign.company,
-            Campaign.role,
-            Campaign.id,
-        )
-        .limit(100)
-    ).all()
-
-    campaigns = [
-        SessionCampaign(
-            campaign_id=row.campaign_id,
-            company=row.company,
-            role=row.role,
-        )
-        for row in campaign_rows
-    ]
 
     rows = db.execute(
         select(
@@ -331,7 +413,9 @@ def get_session_timeline(
         )
         .where(
             *conditions,
-            events.event_type != "active_duration",
+            events.event_type.not_in(
+                ("active_duration", "scroll_depth")
+            ),
         )
         .order_by(
             events.created_at.asc(),
@@ -378,10 +462,7 @@ def get_session_timeline(
         summary=summary,
         campaigns=campaigns,
 
-        duration_event_count=(
-            summary.event_count
-            - summary.timeline_event_count
-        ),
+        duration_event_count=summary.duration_event_count,
 
         events=activity,
     )

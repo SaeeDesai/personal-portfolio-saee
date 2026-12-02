@@ -186,7 +186,9 @@
     }
 
     function duration(seconds) {
-        const total = Math.max(0, Number(seconds) || 0);
+        const total = Math.max(
+            0, Math.round(Number(seconds) || 0)
+        );
 
         if (total >= 3600) {
             const hours = Math.floor(total / 3600);
@@ -210,6 +212,10 @@
     }
 
     function formatSource(value) {
+        if (!value || value === "direct_or_unknown") {
+            return "Referrer unavailable";
+        }
+
         const friendlySources = {
             "linkedin.com": "LinkedIn",
             "github.com": "GitHub",
@@ -223,7 +229,7 @@
 
     function sourceLabel(sources) {
         if (sources.length === 0) {
-            return "No recorded page-view source";
+            return "Referrer unavailable";
         }
 
         if (sources.length > 1) {
@@ -321,10 +327,6 @@
     }
 
     function eventDescription(event) {
-        if (event.event_type === "scroll_depth") {
-            return `${event.scroll_depth}% of portfolio`;
-        }
-
         if (event.event_type === "page_view") {
             return formatSource(
                 event.referrer_domain || "direct_or_unknown"
@@ -471,7 +473,47 @@
         );
 
         durationNote.appendChild(durationContent);
+
+        durationNote.appendChild(
+            element(
+                "p",
+                "session-feedback",
+                `${duration(body.summary.recorded_span_seconds)} recorded activity span`
+            )
+        );
+
         container.appendChild(durationNote);
+
+        if (body.summary.scroll_event_count > 0) {
+            const scrollNote = element(
+                "div", "session-duration-note"
+            );
+
+            scrollNote.append(
+                element(
+                    "strong", "",
+                    body.summary.max_scroll_depth == null
+                        ? "Scroll depth unavailable"
+                        : `${body.summary.max_scroll_depth}% maximum scroll`
+                ),
+                element(
+                    "span", "",
+                    ` · ${body.summary.scroll_event_count} scroll ` +
+                    `milestone${body.summary.scroll_event_count === 1 ? "" : "s"} summarized`
+                )
+            );
+
+            container.appendChild(scrollNote);
+        }
+
+        container.appendChild(
+            element(
+                "p",
+                "session-feedback",
+                `${body.summary.event_count} raw recorded events · ` +
+                `${body.summary.timeline_event_count} individual interactions`
+            )
+        );
 
         container.appendChild(
             element("h4", "", "Recorded activity timeline")
@@ -493,7 +535,7 @@
                 element(
                     "p",
                     "",
-                    "No non-duration events are available on this page."
+                    "No individual interactions are available on this page. Scroll and duration reports are summarized separately."
                 )
             );
 
@@ -597,18 +639,59 @@
             ? "Multiple device categories"
             : formatDevice(summary.device_types[0]);
 
+        const campaigns = summary.campaigns || [];
+
+        if (
+            summary.attribution === "single_campaign" &&
+            campaigns.length === 1
+        ) {
+            heading.append(
+                element("h3", "", campaigns[0].company),
+                element("p", "", campaigns[0].role),
+                element(
+                    "p", "",
+                    formatDate(summary.first_recorded_at)
+                )
+            );
+
+        } else if (summary.attribution === "mixed") {
+            heading.append(
+                element("h3", "", "Mixed campaign activity"),
+                element(
+                    "p", "",
+                    formatDate(summary.first_recorded_at)
+                )
+            );
+
+        } else {
+            heading.append(
+                element(
+                    "h3", "",
+                    formatDate(summary.first_recorded_at)
+                )
+            );
+        }
+
         heading.append(
-            element(
-                "h3",
-                "",
-                `${sourceLabel(summary.referral_sources)} · ${devices}`
-            ),
             element(
                 "p",
                 "",
-                `First recorded ${formatDate(summary.first_recorded_at)}`
+                `${devices} · ${sourceLabel(summary.referral_sources)}`
             )
         );
+
+        if (summary.resume_clicks > 0) {
+            const engagement = element(
+                "p", "session-resume-indicator"
+            );
+
+            engagement.append(
+                icon("resume_click"),
+                element("span", "", "Resume interaction")
+            );
+
+            heading.append(engagement);
+        }
 
         const badge = element(
             "span",
@@ -625,13 +708,68 @@
             attributionDescription(summary)
         );
 
+        const campaignPreview = element(
+            "div", "session-detail-campaigns"
+        );
+
+        if (summary.attribution === "mixed") {
+            campaigns.slice(0, 3).forEach(campaign => {
+                const label = element(
+                    "div", "session-campaign-label"
+                );
+
+                label.append(
+                    element("strong", "", campaign.company),
+                    element("span", "", campaign.role)
+                );
+
+                campaignPreview.append(label);
+            });
+
+            if (summary.campaign_count > 3) {
+                campaignPreview.append(
+                    element(
+                        "p",
+                        "session-feedback",
+                        `+${summary.campaign_count - 3} additional campaigns`
+                    )
+                );
+            }
+        }
+
         const metrics = element("div", "session-metrics");
 
         metrics.append(
-            metric("Est. active time", duration(summary.active_seconds)),
-            metric("Page views", formatter.format(summary.page_views)),
-            metric("Resume clicks", formatter.format(summary.resume_clicks)),
-            metric("Project clicks", formatter.format(summary.project_clicks))
+            metric(
+                "Estimated active time",
+                duration(summary.active_seconds)
+            ),
+            metric(
+                "Recorded activity span",
+                duration(summary.recorded_span_seconds)
+            ),
+            metric(
+                "Interactions",
+                formatter.format(summary.timeline_event_count)
+            ),
+            metric(
+                "Maximum scroll",
+                summary.max_scroll_depth == null
+                    ? "Not recorded"
+                    : `${summary.max_scroll_depth}%`
+            ),
+            metric(
+                "Page views",
+                formatter.format(summary.page_views)
+            ),
+            metric(
+                "Resume clicks",
+                formatter.format(summary.resume_clicks)
+            ),
+            metric(
+                "Project clicks",
+                formatter.format(summary.project_clicks)
+            )
         );
 
         const footer = element("div", "session-card-footer");
@@ -640,9 +778,9 @@
             "p",
             "",
             `${formatter.format(summary.timeline_event_count)} ` +
-            `timeline ${summary.timeline_event_count === 1
-                ? "event"
-                : "events"} · Last recorded ` +
+            `${summary.timeline_event_count === 1
+                ? "interaction"
+                : "interactions"} · Last recorded ` +
             formatDate(summary.last_recorded_at)
         );
 
@@ -780,12 +918,13 @@
 
         footer.append(info, toggle);
 
-        body.append(
-            header,
-            attribution,
-            metrics,
-            footer
-        );
+        body.append(header, attribution);
+
+        if (campaignPreview.childElementCount > 0) {
+            body.append(campaignPreview);
+        }
+
+        body.append(metrics, footer);
 
         card.append(body, detail);
 

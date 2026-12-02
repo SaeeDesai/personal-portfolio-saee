@@ -180,8 +180,67 @@
             );
         }
 
+        const scrollEvents = result.events.filter(
+            event => event.event_type === "scroll_depth"
+        );
+
+        const scrollDepths = scrollEvents
+            .map(event => event.scroll_depth)
+            .filter(value => Number.isFinite(value));
+
+        if (scrollEvents.length) {
+            const maximumScroll = scrollDepths.length
+                ? `${Math.max(...scrollDepths)}% maximum scroll`
+                : "Scroll depth unavailable";
+
+            node.append(
+                element(
+                    "p", "intro-dashboard-duration",
+                    `${maximumScroll} · ` +
+                    `${scrollEvents.length} scroll ` +
+                    `milestone${scrollEvents.length === 1 ? "" : "s"} summarized`
+                )
+            );
+        }
+
+        if (result.events.length) {
+            const timestamps = result.events
+                .map(event => Date.parse(event.recorded_at))
+                .filter(value => Number.isFinite(value));
+
+            if (timestamps.length) {
+                const span = Math.max(
+                    0,
+                    Math.round(
+                        (
+                            Math.max(...timestamps) -
+                            Math.min(...timestamps)
+                        ) / 1000
+                    )
+                );
+
+                node.append(
+                    element(
+                        "p", "intro-dashboard-muted",
+                        `${formatDuration(span)} recorded activity span ` +
+                        "within retained snapshot events."
+                    )
+                );
+            }
+        }
+
         const events = result.events.filter(
-            event => event.event_type !== "active_duration"
+            event =>
+                event.event_type !== "active_duration" &&
+                event.event_type !== "scroll_depth"
+        );
+
+        node.append(
+            element(
+                "p", "intro-dashboard-muted",
+                `${events.length} individual ` +
+                `interaction${events.length === 1 ? "" : "s"} available.`
+            )
         );
 
         if (!events.length) {
@@ -224,15 +283,6 @@
                         event.event_target === "resume"
                         ? "Resume"
                         : formatLabel(event.event_target)
-                    )
-                );
-            }
-
-            if (event.scroll_depth !== null) {
-                item.append(
-                    element(
-                        "span", "",
-                        `${event.scroll_depth}% scroll depth`
                     )
                 );
             }

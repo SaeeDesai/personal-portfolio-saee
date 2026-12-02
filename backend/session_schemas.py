@@ -33,6 +33,9 @@ class SessionSummary(BaseModel):
 
     event_count: int
     timeline_event_count: int
+    scroll_event_count: int
+    duration_event_count: int
+    recorded_span_seconds: float
 
     page_views: int
     resume_clicks: int
@@ -50,6 +53,7 @@ class SessionSummary(BaseModel):
     attribution: AttributionType
     campaign_count: int
     has_unattributed_activity: bool
+    campaigns: list[SessionCampaign]
 
 
 class SessionActivityEvent(BaseModel):

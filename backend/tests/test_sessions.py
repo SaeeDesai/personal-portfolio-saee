@@ -300,7 +300,16 @@ def test_summary_counts_and_duration(seeded_activity):
     summary = response.json()["summary"]
 
     assert summary["event_count"] == 6
-    assert summary["timeline_event_count"] == 4
+    assert summary["timeline_event_count"] == 3
+    assert summary["scroll_event_count"] == 1
+    assert summary["duration_event_count"] == 2
+    assert summary["recorded_span_seconds"] == 31
+
+    assert summary["event_count"] == (
+        summary["timeline_event_count"]
+        + summary["scroll_event_count"]
+        + summary["duration_event_count"]
+    )
 
     assert summary["page_views"] == 1
     assert summary["resume_clicks"] == 1
@@ -403,10 +412,12 @@ def test_duration_reports_are_summarized(seeded_activity):
     assert body["duration_event_count"] == 2
     assert body["summary"]["active_seconds"] == 30
 
-    assert len(body["events"]) == 4
+    assert len(body["events"]) == 3
 
     assert all(
-        event["event_type"] != "active_duration"
+        event["event_type"] not in {
+            "active_duration", "scroll_depth"
+        }
         for event in body["events"]
     )
 
@@ -441,7 +452,6 @@ def test_timeline_has_deterministic_event_order(
         "page_view",
         "resume_click",
         "project_click",
-        "scroll_depth",
     ]
 
 
@@ -615,3 +625,263 @@ def test_empty_session_list(seeded_activity):
 
     assert body["sessions"] == []
     assert body["has_more"] is False
+
+
+def test_session_summary_campaign_metadata(
+    seeded_activity,
+):
+    data = seeded_activity
+
+    response = list_activity(data)
+
+    assert response.status_code == 200
+
+    summaries = {
+        row["session_id"]: row
+        for row in response.json()["sessions"]
+    }
+
+    single = summaries[str(data["session_a"])]
+    mixed = summaries[str(data["session_b"])]
+    partial = summaries[str(data["session_c"])]
+    ordinary = summaries[str(data["session_d"])]
+
+    assert single["attribution"] == "single_campaign"
+    assert len(single["campaigns"]) == 1
+
+    assert single["campaigns"][0]["company"] == (
+        "<b>Example Company A</b>"
+    )
+
+    assert mixed["attribution"] == "mixed"
+
+    assert {
+        row["company"]
+        for row in mixed["campaigns"]
+    } == {
+        "<b>Example Company A</b>",
+        "Example Company B",
+    }
+
+    assert partial["attribution"] == "mixed"
+    assert partial["has_unattributed_activity"] is True
+    assert len(partial["campaigns"]) == 1
+
+    assert ordinary["campaigns"] == []
+
+    assert "public_token" not in response.text
+    assert "token_hash" not in response.text
+
+
+def test_scroll_only_session_has_empty_timeline(
+    seeded_activity,
+    session_test_db,
+):
+    data = seeded_activity
+
+    session_id = uuid4()
+
+    as_of = datetime.fromisoformat(
+        data["as_of"]
+    )
+
+    base = as_of - timedelta(minutes=5)
+
+    with session_test_db() as db:
+        for index, depth in enumerate(
+            (25, 50, 75, 100)
+        ):
+            db.add(
+                AnalyticsEvent(
+                    session_id=session_id,
+                    event_type="scroll_depth",
+                    scroll_depth=depth,
+                    page_path="/personal-portfolio-saee/",
+                    created_at=(
+                        base + timedelta(seconds=index)
+                    ),
+                )
+            )
+
+        db.commit()
+
+    response = timeline(data, session_id)
+
+    assert response.status_code == 200
+
+    body = response.json()
+    summary = body["summary"]
+
+    assert summary["event_count"] == 4
+    assert summary["scroll_event_count"] == 4
+    assert summary["timeline_event_count"] == 0
+    assert summary["duration_event_count"] == 0
+    assert summary["max_scroll_depth"] == 100
+    assert summary["recorded_span_seconds"] == 3
+    assert summary["active_seconds"] == 0
+
+    assert body["events"] == []
+    assert body["has_more"] is False
+
+
+def test_scroll_events_do_not_consume_page_capacity(
+    seeded_activity,
+    session_test_db,
+):
+    data = seeded_activity
+
+    session_id = uuid4()
+
+    as_of = datetime.fromisoformat(
+        data["as_of"]
+    )
+
+    base = as_of - timedelta(minutes=10)
+
+    kinds = (
+        "page_view",
+        "scroll_depth",
+        "scroll_depth",
+        "resume_click",
+        "scroll_depth",
+        "project_click",
+        "active_duration",
+    )
+
+    with session_test_db() as db:
+        for index, kind in enumerate(kinds):
+            db.add(
+                AnalyticsEvent(
+                    session_id=session_id,
+                    event_type=kind,
+                    page_path="/personal-portfolio-saee/",
+                    created_at=(
+                        base + timedelta(seconds=index)
+                    ),
+                    scroll_depth=(
+                        50 if kind == "scroll_depth"
+                        else None
+                    ),
+                    active_seconds=(
+                        15 if kind == "active_duration"
+                        else None
+                    ),
+                )
+            )
+
+        db.commit()
+
+    first = timeline(
+        data,
+        session_id,
+        limit=2,
+        offset=0,
+    ).json()
+
+    second = timeline(
+        data,
+        session_id,
+        limit=2,
+        offset=2,
+    ).json()
+
+    assert [
+        row["event_type"]
+        for row in first["events"]
+    ] == [
+        "page_view",
+        "resume_click",
+    ]
+
+    assert [
+        row["event_type"]
+        for row in second["events"]
+    ] == ["project_click"]
+
+    assert first["has_more"] is True
+    assert second["has_more"] is False
+
+    assert first["summary"] == second["summary"]
+
+    assert first["summary"]["event_count"] == 7
+    assert first["summary"]["scroll_event_count"] == 3
+    assert first["summary"]["timeline_event_count"] == 3
+    assert first["summary"]["duration_event_count"] == 1
+
+
+def test_summarized_events_preserve_campaign_attribution(
+    seeded_activity,
+    session_test_db,
+):
+    data = seeded_activity
+
+    existing = timeline(
+        data,
+        data["session_a"],
+    ).json()
+
+    campaign_id = existing["campaigns"][0]["campaign_id"]
+
+    from uuid import UUID
+
+    session_id = uuid4()
+
+    as_of = datetime.fromisoformat(
+        data["as_of"]
+    )
+
+    base = as_of - timedelta(minutes=5)
+
+    with session_test_db() as db:
+        db.add_all([
+            AnalyticsEvent(
+                session_id=session_id,
+                event_type="page_view",
+                page_path="/personal-portfolio-saee/",
+                created_at=base,
+            ),
+            AnalyticsEvent(
+                session_id=session_id,
+                campaign_id=UUID(campaign_id),
+                event_type="scroll_depth",
+                scroll_depth=75,
+                page_path="/personal-portfolio-saee/",
+                created_at=(
+                    base + timedelta(seconds=10)
+                ),
+            ),
+        ])
+
+        db.commit()
+
+    body = timeline(data, session_id).json()
+
+    assert body["summary"]["attribution"] == "mixed"
+
+    assert body["summary"]["campaign_count"] == 1
+
+    assert body["summary"][
+        "has_unattributed_activity"
+    ] is True
+
+    assert len(body["summary"]["campaigns"]) == 1
+
+    assert len(body["events"]) == 1
+
+    assert body["events"][0]["campaign"] is None
+
+
+def test_recorded_span_is_not_estimated_active_time(
+    seeded_activity,
+):
+    data = seeded_activity
+
+    summary = timeline(
+        data,
+        data["duration_only"],
+    ).json()["summary"]
+
+    assert summary["recorded_span_seconds"] == 0
+    assert summary["active_seconds"] == 20
+    assert summary["duration_event_count"] == 1
+    assert summary["timeline_event_count"] == 0

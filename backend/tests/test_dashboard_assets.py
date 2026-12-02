@@ -10,12 +10,13 @@ from backend.database import get_db
 
 client = TestClient(main.app)
 
-ASSET_VERSION = "2.3.0"
+ASSET_VERSION = "2.6.0"
 
 UNCHANGED_ASSET_VERSIONS = {
     "login.js": "2.1.1",
     "favicon.svg": "2.1.1",
-    "sessions.js": "2.2.0",
+    "dashboard.js": "2.3.0",
+    "campaigns.js": "2.3.0",
 }
 ASSET_PREFIX = "/dashboard-assets/"
 
