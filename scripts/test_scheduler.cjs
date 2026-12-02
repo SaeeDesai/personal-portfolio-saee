@@ -438,3 +438,55 @@ test("logs do not expose private configuration or payloads", () => {
     assert.ok(!logs.includes(privateValue));
   }
 });
+
+
+test("weekly report delivery uses existing scheduler protocol", () => {
+  const weekly = {
+    ...DELIVERY,
+    subject:
+      "PortfolioPulse | Weekly report | 2026-11-30 to 2026-12-06",
+    body:
+      "Your PortfolioPulse weekly report. Recorded sessions: 0."
+  };
+
+  const { run, calls } = setup({
+    claimResponse: response(200, {
+      delivery: weekly
+    })
+  });
+
+  run();
+
+  assert.equal(calls.emails.length, 1);
+  assert.equal(calls.requests.length, 2);
+  assert.equal(calls.releases, 1);
+
+  assert.equal(
+    calls.emails[0].to,
+    RECIPIENT
+  );
+
+  assert.equal(
+    calls.emails[0].subject,
+    weekly.subject
+  );
+
+  assert.equal(
+    calls.emails[0].body,
+    weekly.body
+  );
+
+  assert.equal(
+    calls.requests[1].payload.claim_id,
+    weekly.claim_id
+  );
+
+  assert.equal(
+    calls.requests[1].payload.outcome,
+    "sent"
+  );
+
+  assert.ok(
+    calls.logs.includes("Acknowledgement accepted.")
+  );
+});

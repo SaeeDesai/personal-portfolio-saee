@@ -35,11 +35,20 @@ from backend.notification_config import (
 )
 
 
+from backend.weekly_reports import (
+    build_weekly_report,
+    completed_week_windows,
+    format_weekly_email,
+)
+
+
 # Dedicated application-level PostgreSQL advisory lock.
 DELIVERY_LOCK = 728431906
 
 MAX_CANDIDATES = 100
 MAX_BATCH_ITEMS = 20
+
+WEEKLY_REPORT_HOUR = 8
 
 DASHBOARD_URL = (
     "https://portfoliopulse-rev3.onrender.com/dashboard"
@@ -381,32 +390,139 @@ def build_interaction_email(selected):
     }
 
 
-def claim_interactions(db, settings, now=None):
-    now = now or utc_now()
+def eligible_weekly_period(settings, now):
+    """Latest completed week, available Monday from 8 AM."""
 
+    if not settings.weekly_reports:
+        return None
+
+    if settings.start_at is None:
+        return None
+
+    if now < settings.start_at:
+        return None
+
+    local = now.astimezone(REPORT_TIMEZONE)
+
+    if (
+        local.weekday() == 0
+        and local.hour < WEEKLY_REPORT_HOUR
+    ):
+        return None
+
+    period, _ = completed_week_windows(now)
+
+    # Do not deliver reports for periods completed before
+    # the notification system's activation.
+    if period.end < settings.start_at:
+        return None
+
+    return period
+
+
+def claim_weekly_report(db, settings, now):
+    """Claim a weekly report while holding the delivery lock.
+
+    The caller owns transaction recovery and locking.
+    A successful claim is committed before returning.
+    """
+
+    period = eligible_weekly_period(settings, now)
+
+    if period is None:
+        return None
+
+    key = dedup_key(
+        settings.dedup_secret,
+        "weekly_report",
+        period.start_date.isoformat(),
+    )
+
+    previous = db.get(EmailDelivery, key)
+
+    if previous is not None:
+        if (
+            previous.status != "pending"
+            or previous.attempt_count
+            >= MAX_DELIVERY_ATTEMPTS
+        ):
+            return None
+
+    email = format_weekly_email(
+        build_weekly_report(db, now)
+    )
+
+    claim_id = uuid4()
+
+    if previous is None:
+        row = EmailDelivery(
+            dedup_key=key,
+            delivery_type="weekly_report",
+            status="claimed",
+            claim_id=claim_id,
+            created_at=now,
+            claimed_at=now,
+            expires_at=now + timedelta(
+                days=DELIVERY_RETENTION_DAYS
+            ),
+            attempt_count=1,
+        )
+
+        db.add(row)
+
+    else:
+        previous.status = "claimed"
+        previous.claim_id = claim_id
+        previous.claimed_at = now
+        previous.completed_at = None
+        previous.attempt_count += 1
+
+    db.commit()
+
+    return {
+        "claim_id": str(claim_id),
+        "subject": email["subject"],
+        "body": email["body"],
+    }
+
+
+def claim_interactions(db, settings, now=None):
+    # Existing public scheduler entry point.
+    # Weekly and interaction deliveries share its protocol.
     delivery_lock(db)
+
+    now = now or utc_now()
 
     recover_expired_claims(db, now)
     cleanup_deliveries(db, now)
 
-    if daily_reservations(db, now) >= (
-        INTERACTION_DAILY_LIMIT
-    ):
-        db.commit()
-        return None
-
-    # Only one unresolved interaction batch at a time.
+    # Only one unresolved email claim at a time, regardless
+    # of delivery category.
     active = db.scalar(
         select(func.count())
         .select_from(EmailDelivery)
         .where(
-            EmailDelivery.delivery_type
-            == "interaction_batch",
+            EmailDelivery.delivery_type.in_(
+                ("interaction_batch", "weekly_report")
+            ),
             EmailDelivery.status == "claimed",
         )
     )
 
     if active:
+        db.commit()
+        return None
+
+    # Weekly delivery has an independent allowance.
+    # Give a due weekly report priority for this poll.
+    weekly = claim_weekly_report(db, settings, now)
+
+    if weekly is not None:
+        return weekly
+
+    if daily_reservations(db, now) >= (
+        INTERACTION_DAILY_LIMIT
+    ):
         db.commit()
         return None
 
@@ -481,17 +597,18 @@ def claim_interactions(db, settings, now=None):
 def acknowledge_delivery(
     db, claim_id, outcome, now=None
 ):
-    now = now or utc_now()
-
     delivery_lock(db)
+
+    now = now or utc_now()
 
     recover_expired_claims(db, now)
 
     batch = db.scalar(
         select(EmailDelivery).where(
             EmailDelivery.claim_id == claim_id,
-            EmailDelivery.delivery_type
-            == "interaction_batch",
+            EmailDelivery.delivery_type.in_(
+                ("interaction_batch", "weekly_report")
+            ),
         )
     )
 
@@ -502,6 +619,26 @@ def acknowledge_delivery(
     # Duplicate acknowledgements cannot reopen a claim.
     if batch.status != "claimed":
         db.commit()
+        return True
+
+    if batch.delivery_type == "weekly_report":
+        if outcome == "sent":
+            batch.status = "sent"
+
+        elif outcome == "pre_send_failure":
+            batch.status = (
+                "pending"
+                if batch.attempt_count < MAX_DELIVERY_ATTEMPTS
+                else "failed"
+            )
+
+        else:
+            batch.status = "ambiguous"
+
+        batch.completed_at = now
+
+        db.commit()
+
         return True
 
     members = db.scalars(

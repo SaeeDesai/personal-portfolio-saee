@@ -4,16 +4,26 @@
 
 December 1, 2026.
 
-P2.4 implementation, production deployment, manual
-acceptance and recurring scheduler installation complete.
+P2.4 deployed and recurring scheduler installed.
+Manual production acceptance passed.
 
-First automatic trigger execution and sustained provider
-resource consumption remain operational observations
-to verify. Do not repeat completed manual acceptance.
+P2.5 Groups A, B and C implemented locally.
+Weekly report generation, shared claiming,
+acknowledgement and scheduler compatibility verified.
 
-Next implementation: P2.5 Weekly Email Reports.
+Combined regression: 481 passed, followed by one
+additional permanent scheduler compatibility test.
+Expected final automated inventory: 482.
 
+Production still runs P2.4.
 Weekly reporting remains disabled.
+
+Next: release candidate commit, independent source
+review, GitHub Actions and guarded backend deployment.
+
+First automatic P2.4 trigger execution and sustained
+resource consumption remain operational observations.
+Do not repeat completed manual acceptance.
 
 ## Verified release baseline
 
@@ -105,36 +115,62 @@ and first automatic trigger execution remain to be observed.
 
 ## P2.5 requirements
 
-Weekly reports reuse P2.4 infrastructure.
+Reuse existing P2.4 infrastructure.
 
-Completed Monday-Sunday periods in America/Chicago.
-Aggregate engagement, week-over-week comparisons,
-campaign performance and popular projects.
+Approved weekly delivery policy:
 
-Handle zero comparison baselines explicitly.
+- Completed Monday-Sunday periods in America/Chicago.
+- First eligible poll on Monday from 8 AM Central.
+- Same-week catch-up if Monday delivery is missed.
+- No replay of older reporting periods.
+- Send a report even for zero recorded activity.
+- Independent weekly allowance.
+- Persistent calendar-week deduplication.
+- Maximum three confirmed pre-send attempts.
+- Never automatically resend ambiguous deliveries.
+
+Report contents:
+
+- Recorded sessions and page views.
+- Resume, project, publication, GitHub and contact clicks.
+- Engaged session rate.
+- Estimated active time.
+- Week-over-week comparisons.
+- Explicit handling of zero comparison baselines.
+- Engagement-rate changes expressed in percentage points.
+- Top ten managed campaigns with recorded activity.
+- Campaign resume conversion based on distinct sessions.
+- Top five projects by recorded clicks.
+- Archived campaign history included.
+- No professional introduction records.
+
+Calendar boundaries use half-open UTC intervals derived
+from Central calendar weeks, including daylight saving.
+
+No new migration, trigger or scheduler credential.
 
 ## Pending changes and next step
 
-No pending P2.4 implementation changes.
+P2.5 local implementation and regression complete.
 
-Next: inspect the committed notification engine, scheduler
-routes, configuration, delivery-state model, analytics
-aggregation helpers and Apps Script before implementing
-P2.5 weekly reporting.
+Prepare release candidate, inspect committed source
+and verify GitHub Actions.
 
-Reuse the existing scheduler, credentials and delivery state.
+Deploy backend with WEEKLY_REPORTS_ENABLED=false.
+Preserve existing production interaction notifications,
+credentials and activation timestamp.
 
-Preserve interaction notification behavior, separate daily
-and weekly reservations, conservative acknowledgement
-semantics and the privacy model.
+Do not change the installed Apps Script source.
+Do not install another recurring trigger.
 
-Do not install a second trigger.
+Production weekly reporting acceptance and activation
+require separate authorization.
 
-Verify the first automatic trigger execution when available.
-Check provider usage after sustained polling.
+Do not manipulate the production clock or create an
+uncontrolled historical report backlog.
 
-P2.5 implementation must not automatically enable weekly
-reports in production.
+Verify first automatic P2.4 execution when available.
+Monitor provider usage after sustained polling.
 
 ## P2.6 scope
 
@@ -171,15 +207,31 @@ Campaign and delivery-state treatment remains to be agreed.
 
 ## Engineering incidents
 
-Preserve the existing J1-J29 journal and comprehensive
+Preserve existing J1-J29 journal and comprehensive
 development handover.
 
 J29 resolved and permanently documented.
 
-No new engineering incidents observed during P2.4
-implementation, migration or manual production acceptance.
+No new incidents during P2.4 implementation, migration
+or manual production acceptance.
 
-Record future operational incidents if observed.
+J30: incorrect nested newline escaping in the weekly
+report label-normalization test fixture.
+
+What broke:
+One test supplied a literal backslash and n instead of
+newline whitespace. Initial Group A run: 30/31 passed.
+
+Why it broke:
+Nested source-generation escaping changed the intended
+Python string literal.
+
+How we fixed it:
+Corrected the test fixture without changing the weekly
+report implementation. Focused regression: 31/31.
+
+Production impact: none.
+Status: resolved.
 
 ## Phase 3 commitments
 
@@ -261,4 +313,60 @@ remaining allowances. Sustained usage is not yet measured.
 First automatic trigger execution still requires observation.
 
 All P2.5, P2.6, analytics-reset and Phase 3 commitments
+remain intact.
+
+
+## P2.5 local implementation record
+
+December 1, 2026.
+
+Group A:
+
+- New backend/weekly_reports.py module.
+- Weekly aggregation and plain-text email formatting.
+- Central calendar boundaries and DST handling.
+- 31 focused tests passed.
+
+Group B:
+
+- Weekly delivery integrated in backend/notifications.py.
+- Shared advisory lock and existing claim protocol.
+- One unresolved claim across both delivery categories.
+- Weekly report priority when eligible.
+- Daily interaction reservations remain independent.
+- Weekly acknowledgement and retry semantics.
+- 18 additional integration tests.
+- Combined focused regression: 99 passed.
+
+Group C:
+
+- Five additional integration tests.
+- Weekly HTTP claim and acknowledgement roundtrip.
+- Interaction and weekly claim exclusion.
+- Expired weekly claim recovery.
+- Weekly-toggle acknowledgement compatibility.
+- Future activation cutoff enforcement.
+- Full Python regression: 417 passed in 34.58 seconds.
+- Existing JavaScript regression: 64 passed.
+- Standalone Apps Script weekly compatibility: passed.
+- Added one permanent weekly scheduler simulation.
+- Final automated inventory expected: 482.
+
+Known limitations:
+
+- Weekly delivery can delay interaction delivery by a poll.
+- Unresolved claims can delay both delivery categories
+  until acknowledgement or the existing claim timeout.
+- Retry reports are regenerated from retained data.
+- Deleted or expired records may alter retry aggregates.
+- No guarantee of exactly 8 AM delivery.
+- Weekly eligibility excludes periods completed before
+  the existing notification activation timestamp.
+- Same-week catch-up does not replay earlier missed weeks.
+- Report metrics describe recorded activity, not people.
+- Campaign labels are administrator-provided metadata.
+
+Production remains unchanged.
+
+P2.6, final analytics reset and all Phase 3 commitments
 remain intact.
