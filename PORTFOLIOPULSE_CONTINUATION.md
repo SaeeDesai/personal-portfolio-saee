@@ -4,24 +4,35 @@
 
 December 1, 2026.
 
-P2.3 closed. P2.4 Groups A, B and C implemented locally.
+P2.4 implementation, production deployment, manual
+acceptance and recurring scheduler installation complete.
 
-All 427 combined regression tests passed. Release candidate
-prepared for commit, push and independent GitHub Actions
-verification. Production rollout has not started.
+First automatic trigger execution and sustained provider
+resource consumption remain operational observations
+to verify. Do not repeat completed manual acceptance.
+
+Next implementation: P2.5 Weekly Email Reports.
+
+Weekly reporting remains disabled.
 
 ## Verified release baseline
 
-- Backend deployment: `0f735bac11b3bde31339724b31f7a70048e8fd32`
+- Production backend: `119a0ed26602e3661231a460877c8b18122de809`
+- Backend rollback: `0f735bac11b3bde31339724b31f7a70048e8fd32`
 - Frontend merge: `30b095452475b119de28f2986142e354a8683e75`
-- Documentation HEAD: `adfde9964c7896bf585e3846c5a0f42f6716f234`
 - Backend branch: `feature/portfoliopulse-analytics`
 - Frontend branch: `main`
-- Production database revision: `f3a82c19d604`
-- P2.3 documentation CI: passed.
-- Proposed new local migration: `a91e4c7b2d60`.
+- Production and local database revision: `a91e4c7b2d60`
+- Previous database revision: `f3a82c19d604`
+- P2.4 regression: 427/427.
+- P2.4 release candidate CI: passed.
+- Production scheduler: active, one 30-minute trigger.
 
-No P2.4 production deployment or migration authorized.
+No frontend deployment required for P2.4.
+Keep the additive migration during ordinary backend rollback.
+
+See `PORTFOLIOPULSE_P24_RELEASE.md` for the production
+release record, acceptance results and limitations.
 
 ## Completed verification
 
@@ -76,21 +87,21 @@ addresses. Use keyed opaque deduplication identifiers.
 
 The master notification switch is disabled by default.
 
-Group A proposes a single email_deliveries table, independent
+Group A implemented a single email_deliveries table, independent
 scheduler and deduplication secrets, 120-minute interaction
 lookback, 15-minute claim timeout, three maximum attempts
 for confirmed pre-send failures and 90-day delivery retention.
 
-Group B must implement and test atomic state transitions,
+Group B implemented and tested atomic state transitions,
 daily reservations, privacy filtering, bounded selection,
-retry behavior and delivery-state cleanup. These behaviors
-are not yet implemented by Group A.
+retry behavior and delivery-state cleanup.
 
 Rotating the deduplication secret requires careful handling
 because existing deduplication keys depend on it.
 
-Actual scheduler execution, Render cold starts, execution
-duration and Neon usage remain to be verified.
+Actual manual scheduler execution and Render cold starts
+verified. Initial provider usage recorded. Sustained usage
+and first automatic trigger execution remain to be observed.
 
 ## P2.5 requirements
 
@@ -104,17 +115,26 @@ Handle zero comparison baselines explicitly.
 
 ## Pending changes and next step
 
-Group A modifies models, adds a migration, notification
-configuration, configuration tests, environment placeholders
-and this continuation checkpoint.
+No pending P2.4 implementation changes.
 
-Confirm local migration and regression output before
-recording successful verification.
+Next: inspect the committed notification engine, scheduler
+routes, configuration, delivery-state model, analytics
+aggregation helpers and Apps Script before implementing
+P2.5 weekly reporting.
 
-Next: Group B delivery service and authenticated scheduler
-endpoints, with focused PostgreSQL integration tests.
+Reuse the existing scheduler, credentials and delivery state.
 
-Do not install Apps Script triggers yet.
+Preserve interaction notification behavior, separate daily
+and weekly reservations, conservative acknowledgement
+semantics and the privacy model.
+
+Do not install a second trigger.
+
+Verify the first automatic trigger execution when available.
+Check provider usage after sustained polling.
+
+P2.5 implementation must not automatically enable weekly
+reports in production.
 
 ## P2.6 scope
 
@@ -156,7 +176,10 @@ development handover.
 
 J29 resolved and permanently documented.
 
-No new P2.4 engineering incidents at the MailApp proof stage.
+No new engineering incidents observed during P2.4
+implementation, migration or manual production acceptance.
+
+Record future operational incidents if observed.
 
 ## Phase 3 commitments
 
@@ -182,131 +205,60 @@ Never replace comprehensive project history with this file.
 No production modifications without explicit authorization.
 
 
-## P2.4 intermediate implementation checkpoint
+## P2.4 implementation history
 
-Groups A and B completed on December 1, 2026.
+Groups A, B and C completed on December 1, 2026.
 
-Verified:
-
-- Both local databases upgraded to `a91e4c7b2d60`.
-- Both delivery tables initially empty.
+- Both local databases migrated to `a91e4c7b2d60`.
 - Group A combined regression: 326 Python tests passed.
 - Focused notification regression: 45 tests passed.
 - Five additional backend tests passed.
 - Independent PostgreSQL connections verified concurrent
   claim exclusion.
-- Simulated notification database failure did not interrupt
+- Simulated scheduler database failure did not interrupt
   analytics ingestion.
 - Expired delivery-state cleanup verified.
 - Batch size and visitor identifier exclusion verified.
-- Isolated synthetic test records removed.
+- Isolated test records removed.
+- Scheduler simulations: 21 passed.
 
-Production database remains at `f3a82c19d604`.
+All changes committed in `119a0ed`.
+Full production acceptance recorded in the P2.4 release file.
 
-Current regression inventory: 363 Python and 43 existing
-JavaScript tests, plus new scheduler tests pending execution.
-
-Implementation remains staged but uncommitted.
-
-The scheduler uses private Apps Script properties, a fixed
-HTTPS backend, certificate validation, disabled redirects,
-script-level locking, pre-send quota checks, bounded email
-payloads and sanitized application logging.
-
-Only acknowledgement requests may be retried after a send.
-MailApp exceptions are treated as ambiguous outcomes.
-
-A conservative five-minute pre-send elapsed-time threshold
-provides margin before the backend's 15-minute claim timeout.
-
-Known limitations:
-
-- Delivery reservations, including failed attempts, count
-  toward the daily interaction limit.
-- The daily reservation limit is not an exact guarantee of
-  recipient inbox arrival times or midnight delivery timing.
-- Bounded candidate selection and two-hour lookback may omit
-  interactions during bursts or prolonged outages.
-- Delivery-state cleanup depends on scheduler polling.
-- Deduplication retention is bounded to 90 days.
-- Deleting an introduction after a claim cannot retract a
-  previously prepared generic notification.
-- Failure-isolation testing does not simulate a complete
-  shared PostgreSQL outage.
-- MailApp completion is not a guarantee of inbox delivery.
-
-No actual scheduler emails sent yet beyond the isolated
-synthetic proof of delivery.
-
-No recurring trigger installed.
-
-Next: execute scheduler simulation tests, complete combined
-regression and source review, then perform guarded release
-and practical cold-start verification.
-
-All P2.5, P2.6, analytics-reset and Phase 3 commitments
-remain unchanged.
-
-
-## P2.4 release candidate verification
+## P2.4 final release verification
 
 December 1, 2026.
 
-All local implementation groups completed.
-
-Final combined regression:
-
-- Python: 363 passed in 33.34 seconds.
+- Python: 363 passed.
 - JavaScript: 64 passed.
-- Total: 427 passed.
-- New notification configuration tests: 13.
-- New notification backend tests: 37.
-- New scheduler simulation tests: 21.
-- Total new tests since P2.3: 71.
+- Combined: 427 passed.
+- New tests since P2.3: 71.
+- Release candidate GitHub Actions: passed.
+- Production backup and isolated restore: passed.
+- Guarded additive migration: passed.
+- Existing five application tables preserved.
+- Production compatibility: 27/27.
+- Private configuration: 8/8.
+- Scheduler installation: 7/7.
+- Enabled-state authentication: 4/4.
+- Authenticated empty poll: passed.
+- Actual consolidated email acceptance: 8/8.
+- Persistent delivery verification: 8/8.
+- Confirmed cold-start execution: 18.827 seconds.
+- Recurring scheduler activation: 6/6.
 
-Verified unchanged:
+One consolidated email received during controlled testing.
+One subsequent empty poll verified deduplication.
+Three persistent delivery records, all sent.
 
-- Existing analytics ingestion function.
-- Existing introduction submission and deletion handlers.
-- Existing analytics, campaigns and sessions handlers.
-- Existing administrator authentication.
-- Existing database connection and maintenance modules.
-- Public portfolio assets and analytics collector.
+Synthetic QA campaign archived and synthetic introduction
+deleted during cleanup. Retain synthetic analytics events
+and delivery records until the separately authorized reset.
 
-Scheduler simulation tests verified secure HTTPS request
-configuration, locking, quota handling, malformed responses,
-bounded pre-send elapsed time, ambiguous MailApp outcomes,
-acknowledgement retry without email resend and sanitized logs.
+Render and Neon resource snapshots show substantial
+remaining allowances. Sustained usage is not yet measured.
 
-Scheduler regression tests added to permanent backend CI.
-
-Both local databases remain at `a91e4c7b2d60`.
-Isolated test records removed after regression.
-
-Production remains:
-
-- Backend: `0f735bac11b3bde31339724b31f7a70048e8fd32`
-- Frontend: `30b095452475b119de28f2986142e354a8683e75`
-- Database: `f3a82c19d604`
-
-No actual scheduler emails beyond the initial synthetic
-MailApp delivery proof. No recurring trigger installed.
-
-No new engineering incidents observed during local tests.
-
-Next executable step after release candidate push:
-independent committed-source review and CI verification.
-
-Then perform production backup and isolated restore,
-explicitly authorized additive migration with restricted
-runtime permissions, manual backend deployment and private
-scheduler configuration.
-
-Production notifications remain disabled until practical
-acceptance. Verify cold starts, real email delivery,
-acknowledgement, deduplication and provider resource usage.
-
-No frontend deployment required for P2.4.
+First automatic trigger execution still requires observation.
 
 All P2.5, P2.6, analytics-reset and Phase 3 commitments
 remain intact.
